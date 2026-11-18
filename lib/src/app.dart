@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'models/weather.dart';
+import 'domain/models/weather.dart';
 import 'state/weather_controller.dart';
 
 const _ink = Color(0xFF152343);
