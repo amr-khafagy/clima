@@ -78,16 +78,21 @@ class WeatherDescription {
   static WeatherDescription fromCode(int code) {
     if (code == 0) return const WeatherDescription('Clear sky', '☀️');
     if (code <= 3) return const WeatherDescription('Partly cloudy', '⛅');
-    if (code == 45 || code == 48)
+    if (code == 45 || code == 48) {
       return const WeatherDescription('Foggy', '🌫️');
-    if (code >= 51 && code <= 67)
+    }
+    if (code >= 51 && code <= 67) {
       return const WeatherDescription('Drizzle', '🌦️');
-    if (code >= 71 && code <= 77)
+    }
+    if (code >= 71 && code <= 77) {
       return const WeatherDescription('Snowfall', '❄️');
-    if (code >= 80 && code <= 82)
+    }
+    if (code >= 80 && code <= 82) {
       return const WeatherDescription('Rain showers', '🌧️');
-    if (code >= 85 && code <= 86)
+    }
+    if (code >= 85 && code <= 86) {
       return const WeatherDescription('Snow showers', '🌨️');
+    }
     if (code >= 95) return const WeatherDescription('Thunderstorm', '⛈️');
     return const WeatherDescription('Cloudy', '☁️');
   }

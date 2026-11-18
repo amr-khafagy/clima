@@ -18,8 +18,9 @@ class WeatherRepository {
     final response = await _client
         .get(uri)
         .timeout(const Duration(seconds: 12));
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception('City search is unavailable. Try again.');
+    }
     final results =
         (jsonDecode(response.body) as Map<String, dynamic>)['results']
             as List<dynamic>? ??
@@ -48,8 +49,9 @@ class WeatherRepository {
     final response = await _client
         .get(uri)
         .timeout(const Duration(seconds: 12));
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception('Weather service is unavailable. Try again.');
+    }
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final current = body['current'] as Map<String, dynamic>;
     final daily = body['daily'] as Map<String, dynamic>;
