@@ -7,6 +7,7 @@ A Flutter weather app for discovering a city’s current conditions and 7-day fo
 ## Features
 
 - Current temperature, feels-like temperature, humidity, and wind speed
+- Optional current-location weather with foreground-only location access
 - 7-day forecast with daily highs, lows, weather conditions, and precipitation probability
 - City search with debounced requests and stale-response protection
 - Saved places and selected city persisted on the device
@@ -18,6 +19,7 @@ A Flutter weather app for discovering a city’s current conditions and 7-day fo
 - Flutter and Dart
 - Open-Meteo Forecast API and Geocoding API (no API key required)
 - `dio` for REST requests
+- `geolocator` for one-time device location
 - `shared_preferences` for lightweight local persistence
 
 ## Run locally

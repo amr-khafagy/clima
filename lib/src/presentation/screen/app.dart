@@ -1,4 +1,3 @@
-
 import 'package:clima/src/state/weather_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -53,7 +52,15 @@ class _WeatherHomeState extends State<WeatherHome> {
   @override
   Widget build(BuildContext context) => BlocBuilder<WeatherCubit, WeatherState>(
     builder: (context, _) => Scaffold(
-      body: SafeArea(child: _tab == 0 ? _buildHome() : SavedCitiesWidget(cubit: c, onSearch: () => _openSearch(context), onCitySelected: () => setState(() => _tab = 0))),
+      body: SafeArea(
+        child: _tab == 0
+            ? _buildHome()
+            : SavedCitiesWidget(
+                cubit: c,
+                onSearch: () => _openSearch(context),
+                onCitySelected: () => setState(() => _tab = 0),
+              ),
+      ),
       bottomNavigationBar: NavigationBar(
         height: 68,
         backgroundColor: Colors.white,
@@ -80,6 +87,14 @@ class _WeatherHomeState extends State<WeatherHome> {
       padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
       children: [
         _topBar(),
+        if (c.locationError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              c.locationError!,
+              style: const TextStyle(color: _muted, fontSize: 12),
+            ),
+          ),
         const SizedBox(height: 22),
         if (c.loading && c.weather == null)
           const SizedBox(
@@ -153,6 +168,21 @@ class _WeatherHomeState extends State<WeatherHome> {
           foregroundColor: _ink,
         ),
         tooltip: 'Search city',
+      ),
+      IconButton.filledTonal(
+        onPressed: c.locating ? null : c.useCurrentLocation,
+        icon: c.locating
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.my_location_rounded),
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: _blue,
+        ),
+        tooltip: 'Use my location',
       ),
       IconButton.filledTonal(
         onPressed: c.weather == null
@@ -289,7 +319,7 @@ class _WeatherHomeState extends State<WeatherHome> {
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       itemCount: days.length,
-      separatorBuilder: (_, __) => const SizedBox(width: 9),
+      separatorBuilder: (_, _) => const SizedBox(width: 9),
       itemBuilder: (context, index) {
         final day = days[index];
         return Container(

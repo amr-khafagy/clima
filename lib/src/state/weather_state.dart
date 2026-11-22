@@ -2,14 +2,21 @@ import 'package:clima/src/domain/models/weather.dart';
 
 class WeatherState {
   const WeatherState({
-    this.selectedCity = const City(name: 'Cairo', country: 'Egypt', latitude: 30.0444, longitude: 31.2357),
+    this.selectedCity = const City(
+      name: 'Cairo',
+      country: 'Egypt',
+      latitude: 30.0444,
+      longitude: 31.2357,
+    ),
     this.weather,
     this.favorites = const [],
     this.searchResults = const [],
     this.loading = false,
     this.searching = false,
+    this.locating = false,
     this.error,
     this.searchError,
+    this.locationError,
   });
 
   final City selectedCity;
@@ -18,20 +25,38 @@ class WeatherState {
   final List<City> searchResults;
   final bool loading;
   final bool searching;
+  final bool locating;
   final String? error;
   final String? searchError;
+  final String? locationError;
 
-  WeatherState copyWith({City? selectedCity, WeatherSnapshot? weather,
-    bool clearWeather = false, List<City>? favorites, List<City>? searchResults,
-    bool? loading, bool? searching, String? error, bool clearError = false,
-    String? searchError, bool clearSearchError = false}) => WeatherState(
-      selectedCity: selectedCity ?? this.selectedCity,
-      weather: clearWeather ? null : weather ?? this.weather,
-      favorites: favorites ?? this.favorites,
-      searchResults: searchResults ?? this.searchResults,
-      loading: loading ?? this.loading,
-      searching: searching ?? this.searching,
-      error: clearError ? null : error ?? this.error,
-      searchError: clearSearchError ? null : searchError ?? this.searchError,
-    );
+  WeatherState copyWith({
+    City? selectedCity,
+    WeatherSnapshot? weather,
+    bool clearWeather = false,
+    List<City>? favorites,
+    List<City>? searchResults,
+    bool? loading,
+    bool? searching,
+    bool? locating,
+    String? error,
+    bool clearError = false,
+    String? searchError,
+    bool clearSearchError = false,
+    String? locationError,
+    bool clearLocationError = false,
+  }) => WeatherState(
+    selectedCity: selectedCity ?? this.selectedCity,
+    weather: clearWeather ? null : weather ?? this.weather,
+    favorites: favorites ?? this.favorites,
+    searchResults: searchResults ?? this.searchResults,
+    loading: loading ?? this.loading,
+    searching: searching ?? this.searching,
+    locating: locating ?? this.locating,
+    error: clearError ? null : error ?? this.error,
+    searchError: clearSearchError ? null : searchError ?? this.searchError,
+    locationError: clearLocationError
+        ? null
+        : locationError ?? this.locationError,
+  );
 }
