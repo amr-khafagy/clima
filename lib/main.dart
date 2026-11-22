@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'src/presentation/screeb/app.dart';
+import 'src/presentation/screen/app.dart';
 import 'src/data/datasources/city_preferences_data_source.dart';
 import 'src/data/datasources/weather_remote_data_source.dart';
 import 'src/data/repositories/city_preferences_repository_impl.dart';
