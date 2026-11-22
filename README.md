@@ -17,7 +17,7 @@ A Flutter weather app for discovering a city’s current conditions and 7-day fo
 
 - Flutter and Dart
 - Open-Meteo Forecast API and Geocoding API (no API key required)
-- `http` for REST requests
+- `dio` for REST requests
 - `shared_preferences` for lightweight local persistence
 
 ## Run locally

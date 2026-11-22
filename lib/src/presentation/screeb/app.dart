@@ -1,0 +1,439 @@
+
+import 'package:clima/src/state/weather_state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../domain/models/weather.dart';
+import '../../state/weather_cubit.dart';
+import '../widgets/city_search_sheet.dart';
+import '../widgets/saved_cities_widget.dart';
+
+const _ink = Color(0xFF152343);
+const _muted = Color(0xFF8290A8);
+const _blue = Color(0xFF4E7BFF);
+const _canvas = Color(0xFFF4F7FC);
+
+class ClimaApp extends StatelessWidget {
+  const ClimaApp({super.key, required this.cubit});
+  final WeatherCubit cubit;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Clima',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: _canvas,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: _blue,
+        brightness: Brightness.light,
+      ),
+      fontFamily: 'Roboto',
+      appBarTheme: const AppBarTheme(
+        backgroundColor: _canvas,
+        foregroundColor: _ink,
+        elevation: 0,
+      ),
+    ),
+    home: BlocProvider.value(value: cubit, child: const WeatherHome()),
+  );
+}
+
+class WeatherHome extends StatefulWidget {
+  const WeatherHome({super.key});
+
+  @override
+  State<WeatherHome> createState() => _WeatherHomeState();
+}
+
+class _WeatherHomeState extends State<WeatherHome> {
+  int _tab = 0;
+  WeatherCubit get c => context.read<WeatherCubit>();
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<WeatherCubit, WeatherState>(
+    builder: (context, _) => Scaffold(
+      body: SafeArea(child: _tab == 0 ? _buildHome() : SavedCitiesWidget(cubit: c, onSearch: () => _openSearch(context), onCitySelected: () => setState(() => _tab = 0))),
+      bottomNavigationBar: NavigationBar(
+        height: 68,
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFEAF0FF),
+        selectedIndex: _tab,
+        onDestinationSelected: (index) => setState(() => _tab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_rounded),
+            label: 'Weather',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bookmark_outline_rounded),
+            label: 'Saved',
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildHome() => RefreshIndicator(
+    onRefresh: c.refresh,
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+      children: [
+        _topBar(),
+        const SizedBox(height: 22),
+        if (c.loading && c.weather == null)
+          const SizedBox(
+            height: 440,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        if (c.error != null && c.weather == null)
+          _errorCard(c.error!, c.refresh),
+        if (c.weather case final snapshot?) ...[
+          _hero(snapshot),
+          const SizedBox(height: 22),
+          _sectionTitle('This week', '7 day forecast'),
+          const SizedBox(height: 12),
+          _forecast(snapshot.forecast),
+          const SizedBox(height: 23),
+          _sectionTitle(
+            'Todayâ€™s highlights',
+            'Local time Â· ${_time(snapshot.updatedAt)}',
+          ),
+          const SizedBox(height: 12),
+          _highlights(snapshot),
+          const SizedBox(height: 15),
+          const Center(
+            child: Text(
+              'Weather data by Open-Meteo',
+              style: TextStyle(color: _muted, fontSize: 11),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _topBar() => Row(
+    children: [
+      Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Icon(Icons.wb_sunny_rounded, color: _blue),
+      ),
+      const SizedBox(width: 11),
+      const Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'CLIMA',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2,
+                color: _ink,
+              ),
+            ),
+            Text(
+              'Your day, at a glance',
+              style: TextStyle(fontSize: 11, color: _muted),
+            ),
+          ],
+        ),
+      ),
+      IconButton.filledTonal(
+        onPressed: () => _openSearch(context),
+        icon: const Icon(Icons.search_rounded),
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: _ink,
+        ),
+        tooltip: 'Search city',
+      ),
+      IconButton.filledTonal(
+        onPressed: c.weather == null
+            ? null
+            : () => c.toggleFavorite(c.selectedCity),
+        icon: Icon(
+          c.isFavorite(c.selectedCity)
+              ? Icons.bookmark_rounded
+              : Icons.bookmark_add_outlined,
+        ),
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: c.isFavorite(c.selectedCity) ? _blue : _ink,
+        ),
+        tooltip: 'Save city',
+      ),
+    ],
+  );
+
+  Widget _hero(WeatherSnapshot w) {
+    final description = WeatherDescription.fromCode(w.code);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(23, 22, 20, 20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF416EF0), Color(0xFF7194FF)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: _blue.withValues(alpha: .22),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.location_on_rounded,
+                color: Colors.white70,
+                size: 16,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  w.city.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Text(
+                'NOW',
+                style: TextStyle(
+                  color: Colors.white70,
+                  letterSpacing: 1.4,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${w.temperature.round()}Â°',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 76,
+                        height: .98,
+                        fontWeight: FontWeight.w300,
+                        letterSpacing: -4,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      description.label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Feels like ${w.feelsLike.round()}Â°',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(description.icon, style: const TextStyle(fontSize: 74)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, String trailing) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: _ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      Text(trailing, style: const TextStyle(color: _muted, fontSize: 10)),
+    ],
+  );
+
+  Widget _forecast(List<ForecastDay> days) => SizedBox(
+    height: 133,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: days.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 9),
+      itemBuilder: (context, index) {
+        final day = days[index];
+        return Container(
+          width: 73,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: index == 0 ? const Color(0xFFEAF0FF) : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: index == 0
+                ? Border.all(color: const Color(0xFFD6E1FF))
+                : null,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                index == 0 ? 'Today' : _weekday(day.date),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: index == 0 ? _blue : _muted,
+                ),
+              ),
+              Text(
+                WeatherDescription.fromCode(day.code).icon,
+                style: const TextStyle(fontSize: 24),
+              ),
+              Text(
+                '${day.max.round()}Â°  ${day.min.round()}Â°',
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.water_drop, size: 10, color: _blue),
+                  Text(
+                    ' ${day.precipitation}%',
+                    style: const TextStyle(color: _muted, fontSize: 9),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _highlights(WeatherSnapshot w) => Row(
+    children: [
+      Expanded(
+        child: _metric(
+          Icons.water_drop_rounded,
+          'Humidity',
+          '${w.humidity}%',
+          'Relative humidity',
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: _metric(
+          Icons.air_rounded,
+          'Wind',
+          '${w.windSpeed.round()} km/h',
+          'Wind speed',
+        ),
+      ),
+    ],
+  );
+
+  Widget _metric(IconData icon, String label, String value, String caption) =>
+      Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(19),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: _blue, size: 18),
+            const SizedBox(height: 13),
+            Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+            const SizedBox(height: 3),
+            Text(
+              value,
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(caption, style: const TextStyle(color: _muted, fontSize: 9)),
+          ],
+        ),
+      );
+
+  Widget _errorCard(String message, Future<void> Function() retry) => Container(
+    margin: const EdgeInsets.only(top: 35),
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: Column(
+      children: [
+        const Icon(Icons.cloud_off_rounded, color: _blue, size: 38),
+        const SizedBox(height: 10),
+        const Text(
+          'Couldnâ€™t load the forecast',
+          style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: _muted, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: retry,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Try again'),
+        ),
+      ],
+    ),
+  );
+
+  void _openSearch(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const CitySearchSheet(),
+    );
+  }
+}
+
+String _weekday(DateTime date) =>
+    const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];
+String _time(DateTime date) =>
+    '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
