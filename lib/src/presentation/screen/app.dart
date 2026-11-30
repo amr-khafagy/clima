@@ -12,9 +12,21 @@ const _muted = Color(0xFF8290A8);
 const _blue = Color(0xFF4E7BFF);
 const _canvas = Color(0xFFF4F7FC);
 
-class ClimaApp extends StatelessWidget {
-  const ClimaApp({super.key, required this.cubit});
+class ClimaApp extends StatefulWidget {
+  const ClimaApp({super.key, required this.cubit, this.onDispose});
   final WeatherCubit cubit;
+  final VoidCallback? onDispose;
+
+  @override
+  State<ClimaApp> createState() => _ClimaAppState();
+}
+
+class _ClimaAppState extends State<ClimaApp> {
+  @override
+  void dispose() {
+    widget.onDispose?.call();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -34,7 +46,10 @@ class ClimaApp extends StatelessWidget {
         elevation: 0,
       ),
     ),
-    home: BlocProvider.value(value: cubit, child: const WeatherHome()),
+    home: BlocProvider<WeatherCubit>(
+      create: (_) => widget.cubit,
+      child: const WeatherHome(),
+    ),
   );
 }
 
@@ -95,6 +110,8 @@ class _WeatherHomeState extends State<WeatherHome> {
               style: const TextStyle(color: _muted, fontSize: 12),
             ),
           ),
+        if (c.error != null && c.weather != null)
+          _weatherUpdateWarning(c.error!, c.refresh, c.loading),
         const SizedBox(height: 22),
         if (c.loading && c.weather == null)
           const SizedBox(
@@ -448,6 +465,44 @@ class _WeatherHomeState extends State<WeatherHome> {
           onPressed: retry,
           icon: const Icon(Icons.refresh),
           label: const Text('Try again'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _weatherUpdateWarning(
+    String message,
+    Future<void> Function() retry,
+    bool loading,
+  ) => Container(
+    margin: const EdgeInsets.only(top: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF4DE),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.cloud_off_outlined, color: Color(0xFF9A6815), size: 18),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(color: Color(0xFF78510F), fontSize: 11),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Retry',
+          onPressed: loading ? null : retry,
+          icon: loading
+              ? const SizedBox(
+                  width: 17,
+                  height: 17,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded),
+          color: const Color(0xFF78510F),
+          visualDensity: VisualDensity.compact,
         ),
       ],
     ),

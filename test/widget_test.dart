@@ -100,6 +100,40 @@ void main() {
       expect(preferencesRepository.savedSelectedCity!.name, 'Tokyo');
     });
 
+    test('refresh ignores stale responses for the same city', () async {
+      final olderRequest = Completer<WeatherSnapshot>();
+      final newerRequest = Completer<WeatherSnapshot>();
+      weatherRepository.pendingWeather['Cairo'] = [olderRequest, newerRequest];
+
+      final olderRefresh = cubit.refresh();
+      final newerRefresh = cubit.refresh();
+      newerRequest.complete(_snapshot(cubit.selectedCity, temperature: 30));
+      await newerRefresh;
+      expect(cubit.loading, isTrue);
+      olderRequest.complete(_snapshot(cubit.selectedCity, temperature: 10));
+      await olderRefresh;
+
+      expect(cubit.weather!.temperature, 30);
+      expect(cubit.loading, isFalse);
+    });
+
+    test('stale refresh error does not replace the latest state', () async {
+      final olderRequest = Completer<WeatherSnapshot>();
+      final newerRequest = Completer<WeatherSnapshot>();
+      weatherRepository.pendingWeather['Cairo'] = [olderRequest, newerRequest];
+
+      final olderRefresh = cubit.refresh();
+      final newerRefresh = cubit.refresh();
+      newerRequest.complete(_snapshot(cubit.selectedCity, temperature: 30));
+      await newerRefresh;
+      olderRequest.completeError(Exception('stale failure'));
+      await olderRefresh;
+
+      expect(cubit.weather!.temperature, 30);
+      expect(cubit.error, isNull);
+      expect(cubit.loading, isFalse);
+    });
+
     test('toggle favorite adds and removes a city', () async {
       const london = City(
         name: 'London',
@@ -180,6 +214,7 @@ void main() {
       },
     };
     final dio = Dio();
+    addTearDown(() => dio.close(force: true));
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
@@ -221,9 +256,9 @@ WeatherCubit _createCubit(
   saveFavoriteCities: SaveFavoriteCities(preferencesRepository),
 );
 
-WeatherSnapshot _snapshot(City city) => WeatherSnapshot(
+WeatherSnapshot _snapshot(City city, {double temperature = 20}) => WeatherSnapshot(
   city: city,
-  temperature: 20,
+  temperature: temperature,
   feelsLike: 20,
   humidity: 50,
   windSpeed: 10,
@@ -237,6 +272,7 @@ class _FakeWeatherRepository implements WeatherRepository {
   final Map<String, Completer<List<City>>> pendingSearches = {};
   final List<String> searchQueries = [];
   final List<City> weatherRequests = [];
+  final Map<String, List<Completer<WeatherSnapshot>>> pendingWeather = {};
 
   @override
   Future<List<City>> searchCities(String query) {
@@ -247,6 +283,8 @@ class _FakeWeatherRepository implements WeatherRepository {
   @override
   Future<WeatherSnapshot> getWeather(City city) async {
     weatherRequests.add(city);
+    final pending = pendingWeather[city.name];
+    if (pending != null && pending.isNotEmpty) return pending.removeAt(0).future;
     return _snapshot(city);
   }
 }

@@ -18,11 +18,19 @@ class CitySearchSheet extends StatefulWidget {
 class _CitySearchSheetState extends State<CitySearchSheet> {
   final _field = TextEditingController();
   Timer? _debounce;
-  WeatherCubit get c => context.read<WeatherCubit>();
+  late final WeatherCubit _cubit;
+  WeatherCubit get c => _cubit;
+
+  @override
+  void initState() {
+    super.initState();
+    _cubit = context.read<WeatherCubit>();
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _cubit.cancelSearch();
     _field.dispose();
     super.dispose();
   }

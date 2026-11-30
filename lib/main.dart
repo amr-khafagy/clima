@@ -16,7 +16,8 @@ import 'src/state/weather_cubit.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
-  final weatherRepository = WeatherRepositoryImpl(WeatherRemoteDataSource());
+  final weatherDataSource = WeatherRemoteDataSource();
+  final weatherRepository = WeatherRepositoryImpl(weatherDataSource);
   final cityPreferencesRepository = CityPreferencesRepositoryImpl(
     CityPreferencesDataSource(preferences),
   );
@@ -25,6 +26,7 @@ void main() async {
   );
   runApp(
     ClimaApp(
+      onDispose: weatherDataSource.close,
       cubit: WeatherCubit(
         getWeather: GetWeather(weatherRepository),
         searchCities: SearchCities(weatherRepository),
