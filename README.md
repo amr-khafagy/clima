@@ -39,13 +39,33 @@ A Flutter weather app for discovering a city’s current conditions and 7-day fo
 lib/
   main.dart
   src/
-    app.dart
-    data/weather_repository.dart
-    models/weather.dart
-    state/weather_controller.dart
+    data/
+      datasources/      # Open-Meteo remote, device location, saved cities
+      repositories/     # repository implementations
+    domain/
+      models/           # weather models
+      repositories/     # repository interfaces
+      usecases/         # weather, location and saved-city use cases
+    presentation/
+      screen/           # main app screen
+      widgets/          # city search sheet, saved cities
+    state/              # WeatherCubit, WeatherState, error handler
+test/                   # unit and widget tests
 ```
 
-The repository owns API requests and JSON mapping. The controller coordinates UI state and persistence. Widgets render the current state and send user actions to the controller.
+The app follows a layered structure. The data layer owns API requests, device location, local storage and JSON mapping. The domain layer holds the models, repository interfaces and use cases. The state layer uses a Cubit to coordinate UI state. Widgets in the presentation layer render the current state and send user actions to the Cubit.
+
+## Testing
+
+Run the tests with `flutter test`. The `test/` folder covers:
+
+- `weather_cubit_test.dart`: Cubit state transitions
+- `repositories_test.dart`: repository behavior
+- `use_cases_test.dart`: use cases
+- `weather_remote_data_source_test.dart`: API data source and mapping
+- `device_location_data_source_test.dart`: device location data source
+- `city_preferences_persistence_test.dart`: saved cities and selected city persistence
+- `weather_widget_test.dart`: widget test
 
 ## API and attribution
 
@@ -53,7 +73,6 @@ Weather data is provided by [Open-Meteo](https://open-meteo.com/). Its free API 
 
 ## Roadmap
 
-- Unit tests for API mapping and controller state transitions
 - Weather details by hour and richer condition descriptions
 - Accessibility review and localization
 - CI workflow for formatting, analysis, and tests
