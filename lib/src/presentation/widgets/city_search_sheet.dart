@@ -124,47 +124,50 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                     const Divider(height: 1, indent: 56),
                 itemBuilder: (context, index) {
                   final city = c.searchResults[index];
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 3,
-                    ),
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAF0FF),
-                        borderRadius: BorderRadius.circular(13),
+                  return Material(
+                    color: Colors.transparent,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 3,
                       ),
-                      child: const Icon(
-                        Icons.location_on_outlined,
-                        color: _blue,
-                        size: 20,
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF0FF),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(
+                          Icons.location_on_outlined,
+                          color: _blue,
+                          size: 20,
+                        ),
                       ),
-                    ),
-                    title: Text(
-                      city.name,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                      title: Text(
+                        city.name,
+                        style: const TextStyle(
+                          color: _ink,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
                       ),
+                      subtitle: Text(
+                        [city.admin1, city.country]
+                            .where((value) => value != null && value.isNotEmpty)
+                            .join(', '),
+                        style: const TextStyle(color: _muted, fontSize: 11),
+                      ),
+                      trailing: const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 14,
+                        color: _muted,
+                      ),
+                      onTap: () async {
+                        Navigator.pop(context);
+                        await c.selectCity(city);
+                      },
                     ),
-                    subtitle: Text(
-                      [city.admin1, city.country]
-                          .where((value) => value != null && value.isNotEmpty)
-                          .join(', '),
-                      style: const TextStyle(color: _muted, fontSize: 11),
-                    ),
-                    trailing: const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 14,
-                      color: _muted,
-                    ),
-                    onTap: () async {
-                      Navigator.pop(context);
-                      await c.selectCity(city);
-                    },
                   );
                 },
               ),
