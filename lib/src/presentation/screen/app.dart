@@ -29,26 +29,26 @@ class _ClimaAppState extends State<ClimaApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Clima',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: _canvas,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _blue,
-        brightness: Brightness.light,
+  Widget build(BuildContext context) => BlocProvider<WeatherCubit>(
+    create: (_) => widget.cubit,
+    child: MaterialApp(
+      title: 'Clima',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        scaffoldBackgroundColor: _canvas,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _blue,
+          brightness: Brightness.light,
+        ),
+        fontFamily: 'Roboto',
+        appBarTheme: const AppBarTheme(
+          backgroundColor: _canvas,
+          foregroundColor: _ink,
+          elevation: 0,
+        ),
       ),
-      fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
-        backgroundColor: _canvas,
-        foregroundColor: _ink,
-        elevation: 0,
-      ),
-    ),
-    home: BlocProvider<WeatherCubit>(
-      create: (_) => widget.cubit,
-      child: const WeatherHome(),
+      home: const WeatherHome(),
     ),
   );
 }
