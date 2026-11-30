@@ -30,10 +30,7 @@ abstract final class AppErrorHandler {
         case DioExceptionType.badCertificate:
         case DioExceptionType.unknown:
           return 'Something went wrong. Please try again.';
-        case DioExceptionType.transformTimeout:
-          // TODO: Handle this case.
-          throw UnimplementedError();
-      }
+        }
     }
 
     if (error is FormatException || error is TypeError) {
