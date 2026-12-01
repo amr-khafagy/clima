@@ -23,17 +23,22 @@ class StatusPanel extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(compact ? ClimaSpacing.small : ClimaSpacing.xlarge),
-    decoration: BoxDecoration(
-      color: ClimaColors.surface,
-      borderRadius: BorderRadius.circular(ClimaRadii.card),
-    ),
-    child: compact ? _compactContent() : _regularContent(),
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(
+        compact ? ClimaSpacing.small : ClimaSpacing.xlarge,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(ClimaRadii.card),
+      ),
+      child: compact ? _compactContent(colors) : _regularContent(colors),
+    );
+  }
 
-  Widget _compactContent() => Column(
+  Widget _compactContent(ColorScheme colors) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       Row(
@@ -45,7 +50,7 @@ class StatusPanel extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else
-            Icon(icon, color: ClimaColors.primary, size: 20),
+            Icon(icon, color: colors.primary, size: 20),
           const SizedBox(width: ClimaSpacing.small),
           Expanded(
             child: Column(
@@ -54,8 +59,8 @@ class StatusPanel extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: ClimaColors.ink,
+                  style: TextStyle(
+                    color: colors.onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -63,8 +68,8 @@ class StatusPanel extends StatelessWidget {
                 const SizedBox(height: ClimaSpacing.xsmall),
                 Text(
                   message,
-                  style: const TextStyle(
-                    color: ClimaColors.muted,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
                     fontSize: 11,
                   ),
                 ),
@@ -87,7 +92,7 @@ class StatusPanel extends StatelessWidget {
     ],
   );
 
-  Widget _regularContent() => Column(
+  Widget _regularContent(ColorScheme colors) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       if (loading)
@@ -97,14 +102,20 @@ class StatusPanel extends StatelessWidget {
           child: CircularProgressIndicator(strokeWidth: 3),
         )
       else
-        Icon(icon, color: ClimaColors.primary, size: 34),
+        Icon(icon, color: colors.primary, size: 34),
       const SizedBox(height: ClimaSpacing.medium),
-      Text(title, textAlign: TextAlign.center, style: ClimaTextStyles.title),
+      Text(
+        title,
+        textAlign: TextAlign.center,
+        style: ClimaTextStyles.title.copyWith(color: colors.onSurface),
+      ),
       const SizedBox(height: ClimaSpacing.xsmall),
       Text(
         message,
         textAlign: TextAlign.center,
-        style: ClimaTextStyles.secondary,
+        style: ClimaTextStyles.secondary.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
       ),
       if (actionLabel != null && onAction != null) ...[
         const SizedBox(height: ClimaSpacing.medium),

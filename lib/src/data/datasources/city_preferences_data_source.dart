@@ -9,6 +9,12 @@ class CityPreferencesDataSource {
   final SharedPreferences _preferences;
   static const _favoritesKey = 'clima.favorite_cities';
   static const _selectedKey = 'clima.selected_city';
+  static const _themeModeKey = 'clima.theme_mode';
+
+  Future<String?> getThemeMode() async => _preferences.getString(_themeModeKey);
+
+  Future<void> saveThemeMode(String themeMode) async =>
+      _preferences.setString(_themeModeKey, themeMode);
 
   Future<CityPreferencesModel?> getSelectedCity() async {
     final value = _preferences.getString(_selectedKey);

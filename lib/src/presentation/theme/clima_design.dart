@@ -36,19 +36,43 @@ abstract final class ClimaTextStyles {
   static const button = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 }
 
-ThemeData buildClimaTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: ClimaColors.primary,
-    brightness: Brightness.light,
-  );
+ThemeData buildClimaTheme([Brightness brightness = Brightness.light]) {
+  final isDark = brightness == Brightness.dark;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: ClimaColors.primary,
+        brightness: brightness,
+      ).copyWith(
+        primary: isDark ? const Color(0xFFB8C9FF) : ClimaColors.primary,
+        onPrimary: isDark ? const Color(0xFF17264A) : Colors.white,
+        surface: isDark ? const Color(0xFF151F30) : Colors.white,
+        onSurface: isDark ? const Color(0xFFF1F4FA) : ClimaColors.ink,
+        onSurfaceVariant: isDark ? const Color(0xFFC0CAD9) : ClimaColors.muted,
+        secondaryContainer: isDark
+            ? const Color(0xFF293750)
+            : ClimaColors.paleBlue,
+        onSecondaryContainer: isDark
+            ? const Color(0xFFE1E9FF)
+            : ClimaColors.ink,
+        tertiaryContainer: isDark
+            ? const Color(0xFF49391F)
+            : ClimaColors.warning,
+        onTertiaryContainer: isDark
+            ? const Color(0xFFFFE3AD)
+            : ClimaColors.warningInk,
+        outline: isDark ? const Color(0xFF8290A7) : ClimaColors.paleBlueBorder,
+      );
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: ClimaColors.canvas,
+    brightness: brightness,
+    scaffoldBackgroundColor: isDark
+        ? const Color(0xFF0D1522)
+        : ClimaColors.canvas,
     fontFamily: 'Roboto',
-    appBarTheme: const AppBarTheme(
-      backgroundColor: ClimaColors.canvas,
-      foregroundColor: ClimaColors.ink,
+    appBarTheme: AppBarTheme(
+      backgroundColor: isDark ? const Color(0xFF0D1522) : ClimaColors.canvas,
+      foregroundColor: scheme.onSurface,
       elevation: 0,
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -65,7 +89,7 @@ ThemeData buildClimaTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: ClimaColors.surface,
+      fillColor: scheme.surface,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: ClimaSpacing.large,
         vertical: ClimaSpacing.medium,
@@ -80,13 +104,15 @@ ThemeData buildClimaTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(ClimaRadii.control),
-        borderSide: const BorderSide(color: ClimaColors.primary, width: 1.5),
+        borderSide: BorderSide(color: scheme.primary, width: 1.5),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: ClimaColors.ink,
-      contentTextStyle: const TextStyle(color: Colors.white),
+      backgroundColor: isDark ? const Color(0xFFE1E8F5) : ClimaColors.ink,
+      contentTextStyle: TextStyle(
+        color: isDark ? const Color(0xFF172033) : Colors.white,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(ClimaRadii.control),
       ),

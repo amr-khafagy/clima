@@ -13,9 +13,10 @@ class DeviceLocationDataSource {
 
     return switch (await Geolocator.checkPermission()) {
       LocationPermission.denied => LocationAccessStatus.denied,
-      LocationPermission.deniedForever => LocationAccessStatus.permanentlyDenied,
-      LocationPermission.whileInUse || LocationPermission.always =>
-        LocationAccessStatus.granted,
+      LocationPermission.deniedForever =>
+        LocationAccessStatus.permanentlyDenied,
+      LocationPermission.whileInUse ||
+      LocationPermission.always => LocationAccessStatus.granted,
       LocationPermission.unableToDetermine => LocationAccessStatus.denied,
     };
   }
@@ -28,8 +29,8 @@ class DeviceLocationDataSource {
         LocationPermission.denied => LocationAccessStatus.denied,
         LocationPermission.deniedForever =>
           LocationAccessStatus.permanentlyDenied,
-        LocationPermission.whileInUse || LocationPermission.always =>
-          LocationAccessStatus.granted,
+        LocationPermission.whileInUse ||
+        LocationPermission.always => LocationAccessStatus.granted,
         LocationPermission.unableToDetermine => LocationAccessStatus.denied,
       };
     }

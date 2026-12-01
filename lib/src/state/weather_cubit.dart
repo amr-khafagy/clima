@@ -42,6 +42,8 @@ class WeatherCubit extends Cubit<WeatherState> {
     if (isClosed) return;
     emit(state.copyWith(loading: true, clearError: true));
     try {
+      final themeMode = await _preferencesRepository.getThemeMode();
+      if (isClosed) return;
       final selected = await _preferencesRepository.getSelectedCity();
       if (isClosed) return;
       final favorites = await _preferencesRepository.getFavoriteCities();
@@ -57,7 +59,13 @@ class WeatherCubit extends Cubit<WeatherState> {
         }
       }
       if (isClosed) return;
-      emit(state.copyWith(selectedCity: initialCity, favorites: favorites));
+      emit(
+        state.copyWith(
+          selectedCity: initialCity,
+          favorites: favorites,
+          themeMode: themeMode,
+        ),
+      );
       await refresh();
     } catch (error, stackTrace) {
       _logFailure('initialization', error, stackTrace);
@@ -72,6 +80,21 @@ class WeatherCubit extends Cubit<WeatherState> {
     }
   }
 
+  Future<void> toggleThemeMode() async {
+    if (isClosed) return;
+    final nextMode = state.themeMode == AppThemeMode.light
+        ? AppThemeMode.dark
+        : AppThemeMode.light;
+    emit(state.copyWith(themeMode: nextMode));
+    try {
+      await _preferencesRepository.saveThemeMode(nextMode);
+    } catch (error, stackTrace) {
+      _logFailure('save theme preference', error, stackTrace);
+      // Keep the selected theme for this session; the next launch uses the
+      // last preference successfully persisted.
+    }
+  }
+
   Future<void> useCurrentLocation() async {
     final locationRepository = _currentLocationRepository;
     if (locationRepository == null || isClosed) return;
@@ -82,8 +105,7 @@ class WeatherCubit extends Cubit<WeatherState> {
       if (access == LocationAccessStatus.serviceDisabled) {
         emit(
           state.copyWith(
-            locationError:
-                'Location services are turned off. Turn them on to get local weather.',
+            locationError: 'Location services are turned off. Turn them on to get local weather.',
             locationRecoveryAction: LocationRecoveryAction.locationSettings,
           ),
         );
@@ -92,8 +114,7 @@ class WeatherCubit extends Cubit<WeatherState> {
       if (access == LocationAccessStatus.permanentlyDenied) {
         emit(
           state.copyWith(
-            locationError:
-                'Location permission is blocked. Allow it in app settings to use your current location.',
+            locationError: 'Location permission is blocked. Allow it in app settings to use your current location.',
             locationRecoveryAction: LocationRecoveryAction.appSettings,
           ),
         );
@@ -106,12 +127,9 @@ class WeatherCubit extends Cubit<WeatherState> {
         final afterRequest = await locationRepository.getAccessStatus();
         if (isClosed) return;
         final message = switch (afterRequest) {
-          LocationAccessStatus.serviceDisabled =>
-            'Location services are turned off. Turn them on to get local weather.',
-          LocationAccessStatus.permanentlyDenied =>
-            'Location permission is blocked. Allow it in app settings to use your current location.',
-          LocationAccessStatus.denied =>
-            'Location permission was not granted. Try again whenever you are ready.',
+          LocationAccessStatus.serviceDisabled => 'Location services are turned off. Turn them on to get local weather.',
+          LocationAccessStatus.permanentlyDenied => 'Location permission is blocked. Allow it in app settings to use your current location.',
+          LocationAccessStatus.denied => 'Location permission was not granted. Try again whenever you are ready.',
           LocationAccessStatus.granted =>
             'Could not determine your location. Please try again.',
         };
@@ -186,8 +204,7 @@ class WeatherCubit extends Cubit<WeatherState> {
       if (!opened && !isClosed) {
         emit(
           state.copyWith(
-            locationError:
-                'Could not open location settings. You can still search for a city.',
+            locationError: 'Could not open location settings. You can still search for a city.',
           ),
         );
       }
@@ -196,8 +213,7 @@ class WeatherCubit extends Cubit<WeatherState> {
       if (!isClosed) {
         emit(
           state.copyWith(
-            locationError:
-                'Could not open location settings. You can still search for a city.',
+            locationError: 'Could not open location settings. You can still search for a city.',
           ),
         );
       }

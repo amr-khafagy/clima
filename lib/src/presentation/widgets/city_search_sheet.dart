@@ -8,11 +8,6 @@ import '../../state/weather_cubit.dart';
 import '../theme/clima_design.dart';
 import 'status_panel.dart';
 
-const _ink = ClimaColors.ink;
-const _muted = ClimaColors.muted;
-const _blue = ClimaColors.primary;
-const _canvas = ClimaColors.canvas;
-
 class CitySearchSheet extends StatefulWidget {
   const CitySearchSheet({super.key});
 
@@ -86,6 +81,7 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
   @override
   Widget build(BuildContext context) => BlocBuilder<WeatherCubit, WeatherState>(
     builder: (context, _) {
+      final colors = Theme.of(context).colorScheme;
       final media = MediaQuery.of(context);
       final keyboardHeight = media.viewInsets.bottom;
       final availableHeight =
@@ -100,8 +96,8 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
         child: Container(
           height: sheetHeight,
           padding: const EdgeInsets.fromLTRB(22, 13, 22, 20),
-          decoration: const BoxDecoration(
-            color: _canvas,
+          decoration: BoxDecoration(
+            color: colors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
@@ -120,10 +116,10 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
               SizedBox(height: keyboardHeight > 0 ? 10 : 20),
               Semantics(
                 header: true,
-                child: const Text(
+                child: Text(
                   'Find a city',
                   style: TextStyle(
-                    color: _ink,
+                    color: colors.onSurface,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
@@ -131,9 +127,12 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
               ),
               if (keyboardHeight == 0) ...[
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Search the world by city name',
-                  style: TextStyle(color: _muted, fontSize: 12),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 16),
               ] else
@@ -152,7 +151,10 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                 decoration: InputDecoration(
                   labelText: 'Search city',
                   hintText: 'Try Tokyo, London, Cairo\u2026',
-                  prefixIcon: const Icon(Icons.search_rounded, color: _muted),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: colors.onSurfaceVariant,
+                  ),
                   suffixIcon: c.searching
                       ? const Padding(
                           padding: EdgeInsets.all(14),
@@ -186,13 +188,13 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: ClimaColors.paleBlue,
+                                  color: colors.secondaryContainer,
                                   borderRadius: BorderRadius.circular(13),
                                 ),
-                                child: const ExcludeSemantics(
+                                child: ExcludeSemantics(
                                   child: Icon(
                                     Icons.location_on_outlined,
-                                    color: _blue,
+                                    color: colors.primary,
                                     size: 20,
                                   ),
                                 ),
@@ -201,8 +203,8 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                                 city.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: _ink,
+                                style: TextStyle(
+                                  color: colors.onSurface,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                 ),
@@ -216,15 +218,15 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                                     .join(', '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: _muted,
+                                style: TextStyle(
+                                  color: colors.onSurfaceVariant,
                                   fontSize: 11,
                                 ),
                               ),
-                              trailing: const Icon(
+                              trailing: Icon(
                                 Icons.arrow_forward_ios_rounded,
                                 size: 14,
-                                color: _muted,
+                                color: colors.onSurfaceVariant,
                               ),
                               onTap: () async {
                                 Navigator.pop(context);

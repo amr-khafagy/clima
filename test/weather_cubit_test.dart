@@ -278,6 +278,7 @@ class _WeatherRepository implements WeatherRepository {
 }
 
 class _PreferencesRepository implements CityPreferencesRepository {
+  AppThemeMode themeMode = AppThemeMode.light;
   City? selectedCity;
   List<City> favoritesToLoad = const [];
   City? savedSelectedCity;
@@ -298,6 +299,12 @@ class _PreferencesRepository implements CityPreferencesRepository {
   Future<void> saveSelectedCity(City city) async {
     savedSelectedCity = city;
   }
+
+  @override
+  Future<AppThemeMode> getThemeMode() async => themeMode;
+
+  @override
+  Future<void> saveThemeMode(AppThemeMode value) async => themeMode = value;
 }
 
 const _london = City(

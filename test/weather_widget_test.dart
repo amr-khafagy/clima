@@ -536,6 +536,14 @@ class _WeatherRepository implements WeatherRepository {
 }
 
 class _PreferencesRepository implements CityPreferencesRepository {
+  AppThemeMode themeMode = AppThemeMode.light;
+
+  @override
+  Future<AppThemeMode> getThemeMode() async => themeMode;
+
+  @override
+  Future<void> saveThemeMode(AppThemeMode value) async => themeMode = value;
+
   @override
   Future<List<City>> getFavoriteCities() async => const [];
 

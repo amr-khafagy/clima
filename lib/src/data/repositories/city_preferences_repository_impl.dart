@@ -32,4 +32,19 @@ class CityPreferencesRepositoryImpl implements CityPreferencesRepository {
           cities.map(CityPreferencesModel.fromDomain).toList(growable: false),
         ),
       );
+
+  @override
+  Future<AppThemeMode> getThemeMode() => DataFailureMapper.guarded(() async {
+    final value = await _dataSource.getThemeMode();
+    return switch (value) {
+      'dark' => AppThemeMode.dark,
+      _ => AppThemeMode.light,
+    };
+  });
+
+  @override
+  Future<void> saveThemeMode(AppThemeMode themeMode) =>
+      DataFailureMapper.guarded(
+        () => _dataSource.saveThemeMode(themeMode.name),
+      );
 }

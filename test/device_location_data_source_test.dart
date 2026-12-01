@@ -34,25 +34,31 @@ void main() {
       expect(platform.permissionRequestCount, 0);
     });
 
-    test('does not ask for permission until the user requests location', () async {
-      platform.permission = LocationPermission.denied;
-      platform.permissionAfterRequest = LocationPermission.denied;
+    test(
+      'does not ask for permission until the user requests location',
+      () async {
+        platform.permission = LocationPermission.denied;
+        platform.permissionAfterRequest = LocationPermission.denied;
 
-      expect(await dataSource.getCurrentCity(), isNull);
-      expect(platform.permissionRequestCount, 0);
-      expect(platform.positionRequestCount, 0);
-    });
+        expect(await dataSource.getCurrentCity(), isNull);
+        expect(platform.permissionRequestCount, 0);
+        expect(platform.positionRequestCount, 0);
+      },
+    );
 
-    test('requests permission after a user initiated location request', () async {
-      platform.permission = LocationPermission.denied;
-      platform.permissionAfterRequest = LocationPermission.whileInUse;
+    test(
+      'requests permission after a user initiated location request',
+      () async {
+        platform.permission = LocationPermission.denied;
+        platform.permissionAfterRequest = LocationPermission.whileInUse;
 
-      final city = await dataSource.getCurrentCity(userInitiated: true);
+        final city = await dataSource.getCurrentCity(userInitiated: true);
 
-      expect(city?.name, 'My location');
-      expect(platform.permissionRequestCount, 1);
-      expect(platform.positionRequestCount, 1);
-    });
+        expect(city?.name, 'My location');
+        expect(platform.permissionRequestCount, 1);
+        expect(platform.positionRequestCount, 1);
+      },
+    );
 
     test('reports permanently denied permission', () async {
       platform.permission = LocationPermission.deniedForever;
@@ -63,13 +69,16 @@ void main() {
       );
     });
 
-    test('does not request permission again when permission is denied forever', () async {
-      platform.permission = LocationPermission.deniedForever;
+    test(
+      'does not request permission again when permission is denied forever',
+      () async {
+        platform.permission = LocationPermission.deniedForever;
 
-      expect(await dataSource.getCurrentCity(), isNull);
-      expect(platform.permissionRequestCount, 0);
-      expect(platform.positionRequestCount, 0);
-    });
+        expect(await dataSource.getCurrentCity(), isNull);
+        expect(platform.permissionRequestCount, 0);
+        expect(platform.positionRequestCount, 0);
+      },
+    );
 
     test('returns no city when location services are disabled', () async {
       platform.serviceEnabled = false;
@@ -89,17 +98,20 @@ void main() {
       expect(platform.positionRequestCount, 1);
     });
 
-    test('returns no city when the user cancels the permission prompt', () async {
-      platform.permission = LocationPermission.denied;
-      // A dismissed permission dialog is reported by the platform as denied.
-      platform.permissionAfterRequest = LocationPermission.denied;
+    test(
+      'returns no city when the user cancels the permission prompt',
+      () async {
+        platform.permission = LocationPermission.denied;
+        // A dismissed permission dialog is reported by the platform as denied.
+        platform.permissionAfterRequest = LocationPermission.denied;
 
-      final city = await dataSource.getCurrentCity(userInitiated: true);
+        final city = await dataSource.getCurrentCity(userInitiated: true);
 
-      expect(city, isNull);
-      expect(platform.permissionRequestCount, 1);
-      expect(platform.positionRequestCount, 0);
-    });
+        expect(city, isNull);
+        expect(platform.permissionRequestCount, 1);
+        expect(platform.positionRequestCount, 0);
+      },
+    );
   });
 }
 
@@ -128,7 +140,9 @@ class _FakeGeolocatorPlatform extends GeolocatorPlatform {
   }
 
   @override
-  Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async {
+  Future<Position> getCurrentPosition({
+    LocationSettings? locationSettings,
+  }) async {
     positionRequestCount++;
     if (positionFailure case final failure?) throw failure;
     return Position(

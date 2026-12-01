@@ -3,15 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/models/weather.dart';
+import '../../domain/repositories/city_preferences_repository.dart';
 import '../../state/weather_cubit.dart';
 import '../theme/clima_design.dart';
 import '../widgets/city_search_sheet.dart';
 import '../widgets/saved_cities_widget.dart';
 import '../widgets/status_panel.dart';
-
-const _ink = ClimaColors.ink;
-const _muted = ClimaColors.muted;
-const _blue = ClimaColors.primary;
 
 class ClimaApp extends StatefulWidget {
   const ClimaApp({super.key, required this.cubit, this.onDispose});
@@ -32,11 +29,17 @@ class _ClimaAppState extends State<ClimaApp> {
   @override
   Widget build(BuildContext context) => BlocProvider<WeatherCubit>(
     create: (_) => widget.cubit,
-    child: MaterialApp(
-      title: 'Clima',
-      debugShowCheckedModeBanner: false,
-      theme: buildClimaTheme(),
-      home: const WeatherHome(),
+    child: BlocBuilder<WeatherCubit, WeatherState>(
+      builder: (context, state) => MaterialApp(
+        title: 'Clima',
+        debugShowCheckedModeBanner: false,
+        theme: buildClimaTheme(Brightness.light),
+        darkTheme: buildClimaTheme(Brightness.dark),
+        themeMode: state.themeMode == AppThemeMode.dark
+            ? ThemeMode.dark
+            : ThemeMode.light,
+        home: const WeatherHome(),
+      ),
     ),
   );
 }
@@ -51,6 +54,10 @@ class WeatherHome extends StatefulWidget {
 class _WeatherHomeState extends State<WeatherHome> {
   int _tab = 0;
   WeatherCubit get c => context.read<WeatherCubit>();
+  ColorScheme get colors => Theme.of(context).colorScheme;
+  Color get _ink => colors.onSurface;
+  Color get _muted => colors.onSurfaceVariant;
+  Color get _blue => colors.primary;
 
   @override
   Widget build(BuildContext context) => BlocBuilder<WeatherCubit, WeatherState>(
@@ -65,8 +72,8 @@ class _WeatherHomeState extends State<WeatherHome> {
               ),
       ),
       bottomNavigationBar: NavigationBar(
-        backgroundColor: Colors.white,
-        indicatorColor: ClimaColors.paleBlue,
+        backgroundColor: colors.surface,
+        indicatorColor: colors.secondaryContainer,
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
         destinations: const [
@@ -124,7 +131,7 @@ class _WeatherHomeState extends State<WeatherHome> {
               const SizedBox(height: 12),
               _highlights(snapshot),
               const SizedBox(height: 15),
-              const Center(
+              Center(
                 child: Text(
                   'Weather data by Open-Meteo',
                   style: TextStyle(color: _muted, fontSize: 11),
@@ -139,19 +146,27 @@ class _WeatherHomeState extends State<WeatherHome> {
 
   Widget _topBar() => Row(
     children: [
-      ExcludeSemantics(
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: Colors.white,
+      IconButton.filledTonal(
+        onPressed: c.toggleThemeMode,
+        icon: Icon(
+          c.state.themeMode == AppThemeMode.dark
+              ? Icons.wb_sunny_rounded
+              : Icons.dark_mode_rounded,
+        ),
+        style: IconButton.styleFrom(
+          backgroundColor: colors.surface,
+          foregroundColor: _blue,
+          fixedSize: const Size(42, 42),
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.wb_sunny_rounded, color: _blue),
         ),
+        tooltip: c.state.themeMode == AppThemeMode.dark
+            ? 'Switch to light mode'
+            : 'Switch to dark mode',
       ),
       const SizedBox(width: 11),
-      const Expanded(
+      Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -175,7 +190,7 @@ class _WeatherHomeState extends State<WeatherHome> {
         onPressed: () => _openSearch(context),
         icon: const Icon(Icons.search_rounded),
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: colors.surface,
           foregroundColor: _ink,
         ),
         tooltip: 'Search city',
@@ -190,7 +205,7 @@ class _WeatherHomeState extends State<WeatherHome> {
               )
             : const Icon(Icons.my_location_rounded),
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: colors.surface,
           foregroundColor: _blue,
         ),
         tooltip: 'Use my location',
@@ -207,7 +222,7 @@ class _WeatherHomeState extends State<WeatherHome> {
           ),
         ),
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: colors.surface,
           foregroundColor: c.isFavorite(c.selectedCity) ? _blue : _ink,
         ),
         tooltip: c.isFavorite(c.selectedCity)
@@ -260,7 +275,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                   ),
                 ),
               ),
-              const Text(
+              Text(
                 'NOW',
                 style: TextStyle(
                   color: Colors.white,
@@ -326,7 +341,7 @@ class _WeatherHomeState extends State<WeatherHome> {
           header: true,
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: _ink,
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -334,7 +349,7 @@ class _WeatherHomeState extends State<WeatherHome> {
           ),
         ),
       ),
-      Text(trailing, style: const TextStyle(color: _muted, fontSize: 10)),
+      Text(trailing, style: TextStyle(color: _muted, fontSize: 10)),
     ],
   );
 
@@ -350,11 +365,9 @@ class _WeatherHomeState extends State<WeatherHome> {
           width: 73,
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: index == 0 ? ClimaColors.paleBlue : Colors.white,
+            color: index == 0 ? colors.secondaryContainer : colors.surface,
             borderRadius: BorderRadius.circular(18),
-            border: index == 0
-                ? Border.all(color: ClimaColors.paleBlueBorder)
-                : null,
+            border: index == 0 ? Border.all(color: colors.outline) : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -375,7 +388,7 @@ class _WeatherHomeState extends State<WeatherHome> {
               ),
               Text(
                 '${day.max.round()}\u00B0  ${day.min.round()}\u00B0',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _ink,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -384,12 +397,12 @@ class _WeatherHomeState extends State<WeatherHome> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const ExcludeSemantics(
+                  ExcludeSemantics(
                     child: Icon(Icons.water_drop, size: 10, color: _blue),
                   ),
                   Text(
                     ' ${day.precipitation}%',
-                    style: const TextStyle(color: _muted, fontSize: 9),
+                    style: TextStyle(color: _muted, fontSize: 9),
                   ),
                 ],
               ),
@@ -426,7 +439,7 @@ class _WeatherHomeState extends State<WeatherHome> {
       Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(19),
         ),
         child: Column(
@@ -434,18 +447,18 @@ class _WeatherHomeState extends State<WeatherHome> {
           children: [
             Icon(icon, color: _blue, size: 18),
             const SizedBox(height: 13),
-            Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+            Text(label, style: TextStyle(color: _muted, fontSize: 11)),
             const SizedBox(height: 3),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 color: _ink,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 2),
-            Text(caption, style: const TextStyle(color: _muted, fontSize: 9)),
+            Text(caption, style: TextStyle(color: _muted, fontSize: 9)),
           ],
         ),
       );
@@ -469,7 +482,7 @@ class _WeatherHomeState extends State<WeatherHome> {
     margin: const EdgeInsets.only(top: 12),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
-      color: ClimaColors.warning,
+      color: colors.tertiaryContainer,
       borderRadius: BorderRadius.circular(14),
     ),
     child: Row(
@@ -483,7 +496,7 @@ class _WeatherHomeState extends State<WeatherHome> {
         Expanded(
           child: Text(
             message,
-            style: TextStyle(color: ClimaColors.warningInk, fontSize: 11),
+            style: TextStyle(color: colors.onTertiaryContainer, fontSize: 11),
           ),
         ),
         IconButton(
@@ -496,7 +509,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.refresh_rounded),
-          color: ClimaColors.warningInk,
+          color: colors.onTertiaryContainer,
           visualDensity: VisualDensity.compact,
         ),
       ],
@@ -539,7 +552,7 @@ class _WeatherHomeState extends State<WeatherHome> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           scrollable: true,
-          icon: const Icon(Icons.my_location_rounded, color: _blue),
+          icon: Icon(Icons.my_location_rounded, color: _blue),
           title: const Text('Use your location?'),
           content: const Text(
             'Clima uses your device location to show the weather near you. '
@@ -576,7 +589,7 @@ class _WeatherHomeState extends State<WeatherHome> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF4DE),
+        color: colors.tertiaryContainer,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -585,12 +598,12 @@ class _WeatherHomeState extends State<WeatherHome> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.location_off_outlined, color: _ink, size: 20),
+              Icon(Icons.location_off_outlined, color: _ink, size: 20),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   c.locationError!,
-                  style: const TextStyle(color: _ink, fontSize: 13),
+                  style: TextStyle(color: _ink, fontSize: 13),
                 ),
               ),
             ],

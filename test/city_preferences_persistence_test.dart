@@ -4,6 +4,7 @@ import 'package:clima/src/data/datasources/city_preferences_data_source.dart';
 import 'package:clima/src/data/models/city_preferences_model.dart';
 import 'package:clima/src/data/repositories/city_preferences_repository_impl.dart';
 import 'package:clima/src/domain/models/weather.dart';
+import 'package:clima/src/domain/repositories/city_preferences_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -58,6 +59,17 @@ void main() {
         expect(await repository.getFavoriteCities(), isEmpty);
       },
     );
+
+    test('restores the saved light or dark theme after restart', () async {
+      expect(await repository.getThemeMode(), AppThemeMode.light);
+      await repository.saveThemeMode(AppThemeMode.dark);
+      final restartedRepository = CityPreferencesRepositoryImpl(
+        CityPreferencesDataSource(preferences),
+      );
+      expect(await restartedRepository.getThemeMode(), AppThemeMode.dark);
+      await restartedRepository.saveThemeMode(AppThemeMode.light);
+      expect(await repository.getThemeMode(), AppThemeMode.light);
+    });
 
     test(
       'ignores malformed saved city data without losing valid favorites',
