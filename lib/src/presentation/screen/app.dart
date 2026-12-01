@@ -118,6 +118,7 @@ class _WeatherHomeState extends State<WeatherHome> {
             if (c.error != null && c.weather == null)
               _errorCard(c.error!, c.refresh),
             if (c.weather case final snapshot?) ...[
+              if (snapshot.isStale) _staleWeatherNotice(snapshot),
               _hero(snapshot),
               const SizedBox(height: 22),
               _sectionTitle('This week', '7 day forecast'),
@@ -333,6 +334,32 @@ class _WeatherHomeState extends State<WeatherHome> {
       ),
     );
   }
+
+  Widget _staleWeatherNotice(WeatherSnapshot snapshot) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+    decoration: BoxDecoration(
+      color: colors.secondaryContainer,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Icon(Icons.cloud_off_outlined, color: colors.onSecondaryContainer),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Offline forecast · Last updated ${_time(snapshot.updatedAt)}. '
+            'This data may be outdated.',
+            style: TextStyle(
+              color: colors.onSecondaryContainer,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _sectionTitle(String title, String trailing) => Row(
     children: [

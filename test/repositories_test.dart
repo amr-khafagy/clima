@@ -1,6 +1,7 @@
 import 'package:clima/src/data/datasources/city_preferences_data_source.dart';
 import 'package:clima/src/data/datasources/device_location_data_source.dart';
 import 'package:clima/src/data/datasources/weather_remote_data_source.dart';
+import 'package:clima/src/data/datasources/weather_cache_data_source.dart';
 import 'package:clima/src/data/repositories/city_preferences_repository_impl.dart';
 import 'package:clima/src/data/repositories/current_location_repository_impl.dart';
 import 'package:clima/src/data/repositories/weather_repository_impl.dart';
@@ -49,6 +50,46 @@ void main() {
       expect(result.forecast, isEmpty);
       expect(dataSource.requestedCity, same(cairo));
     });
+
+    test(
+      'returns the last cached forecast as stale when the network fails',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final preferences = await SharedPreferences.getInstance();
+        final cachedRepository = WeatherRepositoryImpl(
+          dataSource,
+          cache: WeatherCacheDataSource(preferences),
+        );
+        dataSource.weatherResult = WeatherResponseModel(
+          temperature: 25,
+          feelsLike: 26,
+          humidity: 50,
+          windSpeed: 9,
+          code: 1,
+          updatedAt: DateTime.utc(2026, 11, 30),
+          forecast: [
+            ForecastDayModel(
+              date: DateTime.utc(2026, 11, 30),
+              code: 1,
+              max: 27,
+              min: 18,
+              precipitation: 10,
+            ),
+          ],
+        );
+        final fresh = await cachedRepository.getWeather(_cairo);
+        expect(fresh.isStale, isFalse);
+
+        dataSource.weatherFailure = DioException(
+          requestOptions: RequestOptions(path: '/forecast'),
+          type: DioExceptionType.connectionError,
+        );
+        final offline = await cachedRepository.getWeather(_cairo);
+        expect(offline.isStale, isTrue);
+        expect(offline.temperature, 25);
+        expect(offline.forecast, hasLength(1));
+      },
+    );
 
     test('maps search result models to domain cities', () async {
       const london = GeocodingCityModel(

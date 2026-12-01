@@ -42,6 +42,7 @@ class WeatherSnapshot {
     required this.code,
     required this.updatedAt,
     required this.forecast,
+    this.isStale = false,
   });
 
   final City city;
@@ -52,6 +53,19 @@ class WeatherSnapshot {
   final int code;
   final DateTime updatedAt;
   final List<ForecastDay> forecast;
+  final bool isStale;
+
+  WeatherSnapshot copyWith({bool? isStale}) => WeatherSnapshot(
+    city: city,
+    temperature: temperature,
+    feelsLike: feelsLike,
+    humidity: humidity,
+    windSpeed: windSpeed,
+    code: code,
+    updatedAt: updatedAt,
+    forecast: forecast,
+    isStale: isStale ?? this.isStale,
+  );
 }
 
 class WeatherDescription {

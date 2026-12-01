@@ -65,6 +65,21 @@ void main() {
       expect(find.text('This week'), findsOneWidget);
     });
 
+    testWidgets('labels cached weather as potentially outdated', (
+      tester,
+    ) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      weatherRepository.weatherHandler = (city) async =>
+          _snapshot(city, 24).copyWith(isStale: true);
+      await cubit.refresh();
+
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      expect(find.textContaining('Offline forecast'), findsOneWidget);
+      expect(find.textContaining('may be outdated'), findsOneWidget);
+      expect(find.text('Clear sky'), findsOneWidget);
+    });
+
     testWidgets('shows a friendly error and retry button after failure', (
       tester,
     ) async {

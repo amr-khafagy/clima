@@ -5,6 +5,7 @@ import 'src/presentation/screen/app.dart';
 import 'src/data/datasources/city_preferences_data_source.dart';
 import 'src/data/datasources/device_location_data_source.dart';
 import 'src/data/datasources/weather_remote_data_source.dart';
+import 'src/data/datasources/weather_cache_data_source.dart';
 import 'src/data/repositories/city_preferences_repository_impl.dart';
 import 'src/data/repositories/current_location_repository_impl.dart';
 import 'src/data/repositories/weather_repository_impl.dart';
@@ -16,7 +17,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
   final weatherDataSource = WeatherRemoteDataSource();
-  final weatherRepository = WeatherRepositoryImpl(weatherDataSource);
+  final weatherRepository = WeatherRepositoryImpl(
+    weatherDataSource,
+    cache: WeatherCacheDataSource(preferences),
+  );
   final cityPreferencesRepository = CityPreferencesRepositoryImpl(
     CityPreferencesDataSource(preferences),
   );
