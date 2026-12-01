@@ -106,7 +106,7 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                 },
                 decoration: InputDecoration(
                   labelText: 'Search city',
-                  hintText: 'Try Tokyo, London, Cairoâ€¦',
+                  hintText: 'Try Tokyo, London, CairoÃ¢â‚¬Â¦',
                   prefixIcon: const Icon(Icons.search_rounded, color: _muted),
                   suffixIcon: c.searching
                       ? const Padding(

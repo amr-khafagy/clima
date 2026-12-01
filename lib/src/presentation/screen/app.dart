@@ -123,8 +123,8 @@ class _WeatherHomeState extends State<WeatherHome> {
               _forecast(snapshot.forecast),
               const SizedBox(height: 23),
               _sectionTitle(
-                'Todayâ€™s highlights',
-                'Local time Â· ${_time(snapshot.updatedAt)}',
+                'TodayÃ¢â‚¬â„¢s highlights',
+                'Local time Ã‚Â· ${_time(snapshot.updatedAt)}',
               ),
               const SizedBox(height: 12),
               _highlights(snapshot),
@@ -303,7 +303,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Feels like ${w.feelsLike.round()}Â°',
+                      'Feels like ${w.feelsLike.round()}°',
                       style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ],
