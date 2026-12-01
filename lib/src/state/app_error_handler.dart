@@ -1,40 +1,28 @@
 import 'dart:developer' as developer;
 
-import 'package:dio/dio.dart';
+import '../domain/models/app_failure.dart';
 
 /// Converts internal failures to safe, user-facing messages and logs only
 /// non-sensitive diagnostic metadata.
 abstract final class AppErrorHandler {
   static String userMessage(Object error) {
-    if (error is DioException) {
-      switch (error.type) {
-        case DioExceptionType.connectionTimeout:
-        case DioExceptionType.sendTimeout:
-        case DioExceptionType.receiveTimeout:
-          return 'The request took too long. Check your connection and try again.';
-        case DioExceptionType.connectionError:
-          return 'Could not connect. Check your internet connection and try again.';
-        case DioExceptionType.badResponse:
-          final statusCode = error.response?.statusCode;
-          if (statusCode == 429) {
-            return 'The service is busy. Please try again shortly.';
-          }
-          if (statusCode != null && statusCode >= 500) {
-            return 'The weather service is temporarily unavailable.';
-          }
-          return 'Could not load the requested information. Please try again.';
-        case DioExceptionType.cancel:
-          return 'The request was cancelled. Please try again.';
-        case DioExceptionType.transformTimeout:
-          return 'The service response took too long to process. Please try again.';
-        case DioExceptionType.badCertificate:
-        case DioExceptionType.unknown:
-          return 'Something went wrong. Please try again.';
-        }
-    }
-
-    if (error is FormatException || error is TypeError) {
-      return 'The service returned data we could not read. Please try again later.';
+    if (error is AppFailure) {
+      return switch (error.kind) {
+        AppFailureKind.timeout =>
+          'The request took too long. Check your connection and try again.',
+        AppFailureKind.noConnection =>
+          'Could not connect. Check your internet connection and try again.',
+        AppFailureKind.serviceUnavailable =>
+          'The weather service is temporarily unavailable.',
+        AppFailureKind.rateLimited =>
+          'The service is busy. Please try again shortly.',
+        AppFailureKind.requestCancelled =>
+          'The request was cancelled. Please try again.',
+        AppFailureKind.invalidData => 'The service returned data we could not read. Please try again later.',
+        AppFailureKind.locationUnavailable =>
+          'Could not get your location. Check your permission and try again.',
+        AppFailureKind.unknown => 'Something went wrong. Please try again.',
+      };
     }
 
     return 'Something went wrong. Please try again.';
@@ -45,14 +33,10 @@ abstract final class AppErrorHandler {
     required Object error,
     required StackTrace stackTrace,
   }) {
-    // Do not log error.toString(): Dio errors can contain URLs, coordinates,
-    // query parameters, or response bodies.
     final safeDetails = switch (error) {
-      DioException dioError =>
-        'dioType=${dioError.type.name}, '
-            'statusCode=${dioError.response?.statusCode ?? 'none'}',
-      FormatException() => 'formatError',
-      TypeError() => 'typeError',
+      AppFailure failure =>
+        'failure=${failure.kind.name}, '
+            'statusCode=${failure.statusCode ?? 'none'}',
       _ => 'errorType=${error.runtimeType}',
     };
     developer.log(

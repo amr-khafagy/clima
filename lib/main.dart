@@ -9,7 +9,6 @@ import 'src/data/repositories/city_preferences_repository_impl.dart';
 import 'src/data/repositories/current_location_repository_impl.dart';
 import 'src/data/repositories/weather_repository_impl.dart';
 import 'src/domain/usecases/city_preferences_use_cases.dart';
-import 'src/domain/usecases/location_use_cases.dart';
 import 'src/domain/usecases/weather_use_cases.dart';
 import 'src/state/weather_cubit.dart';
 
@@ -28,12 +27,11 @@ void main() async {
     ClimaApp(
       onDispose: weatherDataSource.close,
       cubit: WeatherCubit(
-        getWeather: GetWeather(weatherRepository),
+        weatherRepository: weatherRepository,
         searchCities: SearchCities(weatherRepository),
-        loadPreferences: LoadCityPreferences(cityPreferencesRepository),
-        saveSelectedCity: SaveSelectedCity(cityPreferencesRepository),
-        saveFavoriteCities: SaveFavoriteCities(cityPreferencesRepository),
-        getCurrentLocation: GetCurrentLocation(currentLocationRepository),
+        preferencesRepository: cityPreferencesRepository,
+        toggleFavorite: const ToggleFavorite(),
+        currentLocationRepository: currentLocationRepository,
       )..initialize(),
     ),
   );

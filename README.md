@@ -1,23 +1,23 @@
-# Clima ☀️
+# Clima Weather App
 
-A Flutter weather app for discovering a city’s current conditions and 7-day forecast. Search for places around the world, save favorites locally, and come back to your selected city later.
+A Flutter weather app for discovering a city's current conditions and 7-day forecast. Search for places around the world, save favorites locally, and return to your selected city later.
 
-> **Portfolio project:** built to demonstrate a maintainable Flutter app structure, REST API integration, asynchronous UI states, and local persistence.
+> **Portfolio project:** demonstrates a maintainable Flutter structure, REST API integration, asynchronous state handling, and local persistence.
 
 ## Features
 
 - Current temperature, feels-like temperature, humidity, and wind speed
 - Optional current-location weather with foreground-only location access
-- 7-day forecast with daily highs, lows, weather conditions, and precipitation probability
-- City search with debounced requests and stale-response protection
+- 7-day forecast with daily highs, lows, conditions, and precipitation probability
+- City search with debouncing and stale-response protection
 - Saved places and selected city persisted on the device
 - Pull to refresh, loading indicators, empty states, and retryable error messages
-- Responsive Material 3 interface
+- Material 3 interface
 
 ## Tech stack
 
 - Flutter and Dart
-- Open-Meteo Forecast API and Geocoding API (no API key required)
+- [Open-Meteo Forecast and Geocoding APIs](https://open-meteo.com/) (no API key required)
 - `dio` for REST requests
 - `geolocator` for one-time device location
 - `shared_preferences` for lightweight local persistence
@@ -33,31 +33,52 @@ A Flutter weather app for discovering a city’s current conditions and 7-day fo
    flutter run
    ```
 
+Run the automated tests with:
+
+```sh
+flutter test
+```
+
 ## Project structure
 
 ```text
 lib/
-  main.dart
+  main.dart                       # Composition root
   src/
-    app.dart
-    data/weather_repository.dart
-    models/weather.dart
-    state/weather_controller.dart
+    data/
+      datasources/                # HTTP, local preferences, device location
+      models/                     # API and persistence models
+      repositories/                # Domain contract implementations and mapping
+      data_failure_mapper.dart    # Converts external failures to Domain failures
+    domain/
+      models/                      # App concepts and technology-independent failures
+      repositories/                # Contracts
+      usecases/                    # Search and favorite business rules
+    presentation/
+      screen/
+      widgets/
+    state/
+      app_error_handler.dart
+      weather_cubit.dart
+      weather_state.dart
+
+test/                             # Unit, integration-style, and widget tests
 ```
 
-The repository owns API requests and JSON mapping. The controller coordinates UI state and persistence. Widgets render the current state and send user actions to the controller.
+`main.dart` creates and connects the concrete dependencies. The Domain layer stays independent of Flutter and external services. Data models parse API and stored JSON, and repositories map them to Domain models. The Cubit coordinates UI state and asynchronous operations; widgets render state and send user actions.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the dependency direction and the decisions behind manual dependency injection, repository contracts, model mapping, UseCases, failure handling, and resource ownership.
 
 ## API and attribution
 
-Weather data is provided by [Open-Meteo](https://open-meteo.com/). Its free API is available for non-commercial use under its published terms; attribution is required by the data license. Check the provider’s current terms before using this project commercially or increasing request volume.
+Weather data is provided by [Open-Meteo](https://open-meteo.com/). Review the provider's current terms and attribution requirements before commercial use or a significant increase in request volume.
 
-## Roadmap
+## Possible next steps
 
-- Unit tests for API mapping and controller state transitions
-- Weather details by hour and richer condition descriptions
+- Hourly weather details and richer condition descriptions
 - Accessibility review and localization
 - CI workflow for formatting, analysis, and tests
 
 ## License
 
-This project is released under the MIT License. Weather data remains subject to Open-Meteo’s terms and attribution requirements.
+This project is released under the MIT License. Weather data remains subject to Open-Meteo's terms and attribution requirements.

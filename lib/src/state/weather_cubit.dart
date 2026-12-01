@@ -2,27 +2,32 @@ import 'package:clima/src/state/weather_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../domain/models/weather.dart';
+import '../domain/repositories/city_preferences_repository.dart';
+import '../domain/repositories/current_location_repository.dart';
+import '../domain/repositories/weather_repository.dart';
 import '../domain/usecases/city_preferences_use_cases.dart';
-import '../domain/usecases/location_use_cases.dart';
 import '../domain/usecases/weather_use_cases.dart';
 import 'app_error_handler.dart';
 
 class WeatherCubit extends Cubit<WeatherState> {
   WeatherCubit({
-    required this._getWeather,
-    required this._searchCities,
-    required this._loadPreferences,
-    required this._saveSelectedCity,
-    required this._saveFavoriteCities,
-    this.getCurrentLocation,
-  }) : super(const WeatherState());
+    required WeatherRepository weatherRepository,
+    required SearchCities searchCities,
+    required CityPreferencesRepository preferencesRepository,
+    required ToggleFavorite toggleFavorite,
+    CurrentLocationRepository? currentLocationRepository,
+  }) : _weatherRepository = weatherRepository,
+       _searchCities = searchCities,
+       _preferencesRepository = preferencesRepository,
+       _toggleFavorite = toggleFavorite,
+       _currentLocationRepository = currentLocationRepository,
+       super(const WeatherState());
 
-  final GetWeather _getWeather;
+  final WeatherRepository _weatherRepository;
   final SearchCities _searchCities;
-  final LoadCityPreferences _loadPreferences;
-  final SaveSelectedCity _saveSelectedCity;
-  final SaveFavoriteCities _saveFavoriteCities;
-  final GetCurrentLocation? getCurrentLocation;
+  final CityPreferencesRepository _preferencesRepository;
+  final ToggleFavorite _toggleFavorite;
+  final CurrentLocationRepository? _currentLocationRepository;
   int _searchSequence = 0;
   int _weatherRequestSequence = 0;
   int _weatherRequestsInFlight = 0;
@@ -42,14 +47,15 @@ class WeatherCubit extends Cubit<WeatherState> {
     if (isClosed) return;
     emit(state.copyWith(loading: true, clearError: true));
     try {
-      final selected = await _loadPreferences.selectedCity;
+      final selected = await _preferencesRepository.getSelectedCity();
       if (isClosed) return;
-      final favorites = await _loadPreferences.favorites;
+      final favorites = await _preferencesRepository.getFavoriteCities();
       if (isClosed) return;
       var initialCity = selected;
-      if (initialCity == null && getCurrentLocation != null) {
+      final locationRepository = _currentLocationRepository;
+      if (initialCity == null && locationRepository != null) {
         try {
-          initialCity = await getCurrentLocation!();
+          initialCity = await locationRepository.getCurrentCity();
         } catch (error, stackTrace) {
           _logFailure('initial location lookup', error, stackTrace);
           // Keep the default city if location is unavailable.
@@ -72,10 +78,11 @@ class WeatherCubit extends Cubit<WeatherState> {
   }
 
   Future<void> useCurrentLocation() async {
-    if (getCurrentLocation == null || isClosed) return;
+    final locationRepository = _currentLocationRepository;
+    if (locationRepository == null || isClosed) return;
     emit(state.copyWith(locating: true, clearLocationError: true));
     try {
-      final city = await getCurrentLocation!(userInitiated: true);
+      final city = await locationRepository.getCurrentCity(userInitiated: true);
       if (isClosed) return;
       if (city == null) {
         emit(
@@ -98,8 +105,7 @@ class WeatherCubit extends Cubit<WeatherState> {
       if (!isClosed) {
         emit(
           state.copyWith(
-            locationError:
-                'Could not get your location. Check your permission and try again.',
+            locationError: 'Could not get your location. Check your permission and try again.',
           ),
         );
       }
@@ -115,13 +121,17 @@ class WeatherCubit extends Cubit<WeatherState> {
     final city = state.selectedCity;
     emit(state.copyWith(loading: true, clearError: true));
     try {
-      final result = await _getWeather(city);
-      if (!isClosed && sequence == _weatherRequestSequence && city == state.selectedCity) {
+      final result = await _weatherRepository.getWeather(city);
+      if (!isClosed &&
+          sequence == _weatherRequestSequence &&
+          city == state.selectedCity) {
         emit(state.copyWith(weather: result));
       }
     } catch (error, stackTrace) {
       _logFailure('weather refresh', error, stackTrace);
-      if (!isClosed && sequence == _weatherRequestSequence && city == state.selectedCity) {
+      if (!isClosed &&
+          sequence == _weatherRequestSequence &&
+          city == state.selectedCity) {
         emit(state.copyWith(error: AppErrorHandler.userMessage(error)));
       }
     } finally {
@@ -135,19 +145,9 @@ class WeatherCubit extends Cubit<WeatherState> {
   Future<void> search(String query) async {
     if (isClosed) return;
     final sequence = ++_searchSequence;
-    if (query.trim().length < 2) {
-      emit(
-        state.copyWith(
-          searchResults: const [],
-          searching: false,
-          clearSearchError: true,
-        ),
-      );
-      return;
-    }
     emit(state.copyWith(searching: true, clearSearchError: true));
     try {
-      final results = await _searchCities(query.trim());
+      final results = await _searchCities(query);
       if (isClosed || sequence != _searchSequence) return;
       emit(
         state.copyWith(
@@ -199,24 +199,18 @@ class WeatherCubit extends Cubit<WeatherState> {
         clearLocationError: true,
       ),
     );
-    await _saveSelectedCity(city);
+    await _preferencesRepository.saveSelectedCity(city);
     if (isClosed) return;
     await refresh();
   }
 
-  bool isFavorite(City city) =>
-      state.favorites.any((item) => _sameCity(item, city));
+  bool isFavorite(City city) => _toggleFavorite.contains(state.favorites, city);
 
   Future<void> toggleFavorite(City city) async {
     if (isClosed) return;
-    final updated = [...state.favorites];
-    if (isFavorite(city)) {
-      updated.removeWhere((item) => _sameCity(item, city));
-    } else {
-      updated.add(city);
-    }
+    final updated = _toggleFavorite(state.favorites, city);
     emit(state.copyWith(favorites: updated));
-    await _saveFavoriteCities(updated);
+    await _preferencesRepository.saveFavoriteCities(updated);
   }
 
   void _logFailure(String operation, Object error, StackTrace stackTrace) {
@@ -226,7 +220,4 @@ class WeatherCubit extends Cubit<WeatherState> {
       stackTrace: stackTrace,
     );
   }
-
-  bool _sameCity(City a, City b) =>
-      a.latitude == b.latitude && a.longitude == b.longitude;
 }

@@ -14,22 +14,6 @@ class City {
   final String? admin1;
 
   String get label => country.isEmpty ? name : '$name, $country';
-
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'country': country,
-    'latitude': latitude,
-    'longitude': longitude,
-    'admin1': admin1,
-  };
-
-  factory City.fromJson(Map<String, dynamic> json) => City(
-    name: json['name'] as String,
-    country: json['country'] as String? ?? '',
-    latitude: (json['latitude'] as num).toDouble(),
-    longitude: (json['longitude'] as num).toDouble(),
-    admin1: json['admin1'] as String?,
-  );
 }
 
 class ForecastDay {

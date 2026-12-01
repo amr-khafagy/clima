@@ -19,11 +19,10 @@ void main() {
       weatherRepository = _WeatherRepository();
       preferencesRepository = _PreferencesRepository();
       cubit = WeatherCubit(
-        getWeather: GetWeather(weatherRepository),
+        weatherRepository: weatherRepository,
         searchCities: SearchCities(weatherRepository),
-        loadPreferences: LoadCityPreferences(preferencesRepository),
-        saveSelectedCity: SaveSelectedCity(preferencesRepository),
-        saveFavoriteCities: SaveFavoriteCities(preferencesRepository),
+        preferencesRepository: preferencesRepository,
+        toggleFavorite: const ToggleFavorite(),
       );
     });
 
@@ -121,96 +120,108 @@ void main() {
       expect(states.last.error, isNull);
     });
 
-    test('emits loading then a safe error and returns to not loading', () async {
-      final response = Completer<WeatherSnapshot>();
-      weatherRepository.pending['Cairo'] = [response];
-      final states = <WeatherState>[];
-      final subscription = cubit.stream.listen(states.add);
-      addTearDown(subscription.cancel);
+    test(
+      'emits loading then a safe error and returns to not loading',
+      () async {
+        final response = Completer<WeatherSnapshot>();
+        weatherRepository.pending['Cairo'] = [response];
+        final states = <WeatherState>[];
+        final subscription = cubit.stream.listen(states.add);
+        addTearDown(subscription.cancel);
 
-      final refresh = cubit.refresh();
-      response.completeError(Exception('private technical detail'));
-      await refresh;
-      await Future<void>.delayed(Duration.zero);
+        final refresh = cubit.refresh();
+        response.completeError(Exception('private technical detail'));
+        await refresh;
+        await Future<void>.delayed(Duration.zero);
 
-      expect(states.map((state) => state.loading), [true, true, false]);
-      expect(states.last.error, 'Something went wrong. Please try again.');
-      expect(states.last.error, isNot(contains('private technical detail')));
-    });
+        expect(states.map((state) => state.loading), [true, true, false]);
+        expect(states.last.error, 'Something went wrong. Please try again.');
+        expect(states.last.error, isNot(contains('private technical detail')));
+      },
+    );
 
-    test('newer weather request wins and stale response emits no weather state', () async {
-      final oldResponse = Completer<WeatherSnapshot>();
-      final newResponse = Completer<WeatherSnapshot>();
-      weatherRepository.pending['Cairo'] = [oldResponse, newResponse];
-      final states = <WeatherState>[];
-      final subscription = cubit.stream.listen(states.add);
-      addTearDown(subscription.cancel);
+    test(
+      'newer weather request wins and stale response emits no weather state',
+      () async {
+        final oldResponse = Completer<WeatherSnapshot>();
+        final newResponse = Completer<WeatherSnapshot>();
+        weatherRepository.pending['Cairo'] = [oldResponse, newResponse];
+        final states = <WeatherState>[];
+        final subscription = cubit.stream.listen(states.add);
+        addTearDown(subscription.cancel);
 
-      final olderRefresh = cubit.refresh();
-      final newerRefresh = cubit.refresh();
-      expect(cubit.loading, isTrue);
-      newResponse.complete(_snapshot(cubit.selectedCity, 31));
-      await newerRefresh;
-      expect(cubit.loading, isTrue);
-      expect(cubit.error, isNull);
-      expect(cubit.weather?.temperature, 31);
-      oldResponse.complete(_snapshot(cubit.selectedCity, 12));
-      await olderRefresh;
-      await Future<void>.delayed(Duration.zero);
+        final olderRefresh = cubit.refresh();
+        final newerRefresh = cubit.refresh();
+        expect(cubit.loading, isTrue);
+        newResponse.complete(_snapshot(cubit.selectedCity, 31));
+        await newerRefresh;
+        expect(cubit.loading, isTrue);
+        expect(cubit.error, isNull);
+        expect(cubit.weather?.temperature, 31);
+        oldResponse.complete(_snapshot(cubit.selectedCity, 12));
+        await olderRefresh;
+        await Future<void>.delayed(Duration.zero);
 
-      expect(cubit.weather?.temperature, 31);
-      expect(
-        states
-            .where((state) => state.weather != null)
-            .every((state) => state.weather!.temperature == 31),
-        isTrue,
-      );
-      expect(cubit.loading, isFalse);
-    });
+        expect(cubit.weather?.temperature, 31);
+        expect(
+          states
+              .where((state) => state.weather != null)
+              .every((state) => state.weather!.temperature == 31),
+          isTrue,
+        );
+        expect(cubit.loading, isFalse);
+      },
+    );
 
-    test('older request finishes first without changing weather or loading', () async {
-      final oldResponse = Completer<WeatherSnapshot>();
-      final newResponse = Completer<WeatherSnapshot>();
-      weatherRepository.pending['Cairo'] = [oldResponse, newResponse];
+    test(
+      'older request finishes first without changing weather or loading',
+      () async {
+        final oldResponse = Completer<WeatherSnapshot>();
+        final newResponse = Completer<WeatherSnapshot>();
+        weatherRepository.pending['Cairo'] = [oldResponse, newResponse];
 
-      final olderRefresh = cubit.refresh();
-      final newerRefresh = cubit.refresh();
-      oldResponse.complete(_snapshot(cubit.selectedCity, 12));
-      await olderRefresh;
+        final olderRefresh = cubit.refresh();
+        final newerRefresh = cubit.refresh();
+        oldResponse.complete(_snapshot(cubit.selectedCity, 12));
+        await olderRefresh;
 
-      expect(cubit.loading, isTrue);
-      expect(cubit.error, isNull);
-      expect(cubit.weather, isNull);
+        expect(cubit.loading, isTrue);
+        expect(cubit.error, isNull);
+        expect(cubit.weather, isNull);
 
-      newResponse.complete(_snapshot(cubit.selectedCity, 31));
-      await newerRefresh;
+        newResponse.complete(_snapshot(cubit.selectedCity, 31));
+        await newerRefresh;
 
-      expect(cubit.loading, isFalse);
-      expect(cubit.error, isNull);
-      expect(cubit.weather?.temperature, 31);
-    });
+        expect(cubit.loading, isFalse);
+        expect(cubit.error, isNull);
+        expect(cubit.weather?.temperature, 31);
+      },
+    );
 
-    test('older request failure after newer success leaves latest state intact', () async {
-      final oldResponse = Completer<WeatherSnapshot>();
-      final newResponse = Completer<WeatherSnapshot>();
-      weatherRepository.pending['Cairo'] = [oldResponse, newResponse];
+    test(
+      'older request failure after newer success leaves latest state intact',
+      () async {
+        final oldResponse = Completer<WeatherSnapshot>();
+        final newResponse = Completer<WeatherSnapshot>();
+        weatherRepository.pending['Cairo'] = [oldResponse, newResponse];
 
-      final olderRefresh = cubit.refresh();
-      final newerRefresh = cubit.refresh();
-      newResponse.complete(_snapshot(cubit.selectedCity, 31));
-      await newerRefresh;
+        final olderRefresh = cubit.refresh();
+        final newerRefresh = cubit.refresh();
+        newResponse.complete(_snapshot(cubit.selectedCity, 31));
+        await newerRefresh;
 
-      expect(cubit.loading, isTrue);
-      expect(cubit.error, isNull);
-      expect(cubit.weather?.temperature, 31);
+        expect(cubit.loading, isTrue);
+        expect(cubit.error, isNull);
+        expect(cubit.weather?.temperature, 31);
 
-      oldResponse.completeError(Exception('stale request failure'));
-      await olderRefresh;
+        oldResponse.completeError(Exception('stale request failure'));
+        await olderRefresh;
 
-      expect(cubit.loading, isFalse);
-      expect(cubit.error, isNull);
-      expect(cubit.weather?.temperature, 31);
-    });
+        expect(cubit.loading, isFalse);
+        expect(cubit.error, isNull);
+        expect(cubit.weather?.temperature, 31);
+      },
+    );
 
     test('async completion after close does not publish a state', () async {
       final response = Completer<WeatherSnapshot>();

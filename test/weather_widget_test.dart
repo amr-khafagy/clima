@@ -20,31 +20,31 @@ void main() {
       weatherRepository = _WeatherRepository();
       preferencesRepository = _PreferencesRepository();
       cubit = WeatherCubit(
-        getWeather: GetWeather(weatherRepository),
+        weatherRepository: weatherRepository,
         searchCities: SearchCities(weatherRepository),
-        loadPreferences: LoadCityPreferences(preferencesRepository),
-        saveSelectedCity: SaveSelectedCity(preferencesRepository),
-        saveFavoriteCities: SaveFavoriteCities(preferencesRepository),
+        preferencesRepository: preferencesRepository,
+        toggleFavorite: const ToggleFavorite(),
       );
     });
 
-    testWidgets('shows loading UI while the initial weather request is pending', (
-      tester,
-    ) async {
-      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
-      final response = Completer<WeatherSnapshot>();
-      weatherRepository.weatherHandler = (_) => response.future;
-      final refresh = cubit.refresh();
+    testWidgets(
+      'shows loading UI while the initial weather request is pending',
+      (tester) async {
+        addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+        final response = Completer<WeatherSnapshot>();
+        weatherRepository.weatherHandler = (_) => response.future;
+        final refresh = cubit.refresh();
 
-      await tester.pumpWidget(ClimaApp(cubit: cubit));
+        await tester.pumpWidget(ClimaApp(cubit: cubit));
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      response.complete(_snapshot(cubit.selectedCity, 26));
-      await refresh;
-      await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-    });
+        response.complete(_snapshot(cubit.selectedCity, 26));
+        await refresh;
+        await tester.pump();
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+      },
+    );
 
     testWidgets('shows weather content after a successful request', (
       tester,
@@ -69,7 +69,10 @@ void main() {
 
       await tester.pumpWidget(ClimaApp(cubit: cubit));
 
-      expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+      expect(
+        find.text('Something went wrong. Please try again.'),
+        findsOneWidget,
+      );
       expect(find.text('Try again'), findsOneWidget);
       expect(find.textContaining('internal failure detail'), findsNothing);
     });
@@ -93,7 +96,9 @@ void main() {
       expect(find.text('Clear sky'), findsOneWidget);
     });
 
-    testWidgets('search interaction returns and selects a city', (tester) async {
+    testWidgets('search interaction returns and selects a city', (
+      tester,
+    ) async {
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
       weatherRepository.searchResult = [_london];
       await tester.pumpWidget(ClimaApp(cubit: cubit));

@@ -1,21 +1,22 @@
 import '../models/weather.dart';
-import '../repositories/city_preferences_repository.dart';
 
-class LoadCityPreferences {
-  const LoadCityPreferences(this._repository);
-  final CityPreferencesRepository _repository;
-  Future<City?> get selectedCity => _repository.getSelectedCity();
-  Future<List<City>> get favorites => _repository.getFavoriteCities();
-}
+class ToggleFavorite {
+  const ToggleFavorite();
 
-class SaveSelectedCity {
-  const SaveSelectedCity(this._repository);
-  final CityPreferencesRepository _repository;
-  Future<void> call(City city) => _repository.saveSelectedCity(city);
-}
+  bool contains(List<City> favorites, City city) =>
+      favorites.any((item) => _sameCity(item, city));
 
-class SaveFavoriteCities {
-  const SaveFavoriteCities(this._repository);
-  final CityPreferencesRepository _repository;
-  Future<void> call(List<City> cities) => _repository.saveFavoriteCities(cities);
+  List<City> call(List<City> favorites, City city) {
+    final updated = [...favorites];
+    final existingIndex = updated.indexWhere((item) => _sameCity(item, city));
+    if (existingIndex >= 0) {
+      updated.removeAt(existingIndex);
+    } else {
+      updated.add(city);
+    }
+    return updated;
+  }
+
+  bool _sameCity(City a, City b) =>
+      a.latitude == b.latitude && a.longitude == b.longitude;
 }

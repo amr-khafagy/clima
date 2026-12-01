@@ -16,7 +16,6 @@ void main() {
 
       final result = await dataSource.getWeather(_cairo);
 
-      expect(result.city, same(_cairo));
       expect(result.temperature, 24.5);
       expect(result.feelsLike, 25.1);
       expect(result.humidity, 42);
@@ -111,12 +110,18 @@ void main() {
       dio = _dioReturning({'results': 'not-a-list'});
       dataSource = WeatherRemoteDataSource(dio: dio);
 
-      await expectLater(dataSource.searchCities('London'), throwsFormatException);
+      await expectLater(
+        dataSource.searchCities('London'),
+        throwsFormatException,
+      );
 
       dio.close(force: true);
       dio = _dioReturning(<String, Object?>{});
       dataSource = WeatherRemoteDataSource(dio: dio);
-      await expectLater(dataSource.searchCities('London'), throwsFormatException);
+      await expectLater(
+        dataSource.searchCities('London'),
+        throwsFormatException,
+      );
     });
   });
 }

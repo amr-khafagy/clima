@@ -4,7 +4,12 @@ import 'package:clima/src/data/datasources/weather_remote_data_source.dart';
 import 'package:clima/src/data/repositories/city_preferences_repository_impl.dart';
 import 'package:clima/src/data/repositories/current_location_repository_impl.dart';
 import 'package:clima/src/data/repositories/weather_repository_impl.dart';
+import 'package:clima/src/data/models/city_preferences_model.dart';
+import 'package:clima/src/data/models/geocoding_city_model.dart';
+import 'package:clima/src/data/models/weather_response_model.dart';
+import 'package:clima/src/domain/models/app_failure.dart';
 import 'package:clima/src/domain/models/weather.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,51 +25,113 @@ void main() {
 
     tearDown(() => dataSource.close());
 
-    test('returns the weather snapshot produced by the data source', () async {
+    test('maps the API weather model into a domain snapshot', () async {
       const cairo = City(
         name: 'Cairo',
         country: 'Egypt',
         latitude: 30.0444,
         longitude: 31.2357,
       );
-      final snapshot = _snapshot(cairo);
-      dataSource.weatherResult = snapshot;
+      dataSource.weatherResult = WeatherResponseModel(
+        temperature: 25,
+        feelsLike: 26,
+        humidity: 50,
+        windSpeed: 9,
+        code: 1,
+        updatedAt: DateTime.utc(2026, 11, 30),
+        forecast: [],
+      );
 
       final result = await repository.getWeather(cairo);
 
-      expect(result, same(snapshot));
+      expect(result.city, same(cairo));
+      expect(result.temperature, 25);
+      expect(result.forecast, isEmpty);
       expect(dataSource.requestedCity, same(cairo));
     });
 
-    test('returns cities produced by the data source for the requested query', () async {
-      const london = City(
+    test('maps search result models to domain cities', () async {
+      const london = GeocodingCityModel(
         name: 'London',
         country: 'United Kingdom',
         latitude: 51.5072,
         longitude: -0.1276,
       );
-      final result = [london];
-      dataSource.searchResult = result;
+      dataSource.searchResult = [london];
 
-      expect(await repository.searchCities('Lon'), same(result));
+      final result = await repository.searchCities('Lon');
+      expect(result.single.name, 'London');
+      expect(result.single.country, 'United Kingdom');
+      expect(result.single.latitude, 51.5072);
       expect(dataSource.requestedQuery, 'Lon');
     });
 
-    test('propagates a weather data source failure unchanged', () async {
+    test('converts weather source failures to a domain failure', () async {
       final failure = StateError('weather source failed');
       dataSource.weatherFailure = failure;
 
       await expectLater(
         repository.getWeather(_cairo),
-        throwsA(same(failure)),
+        throwsA(
+          isA<AppFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AppFailureKind.unknown,
+          ),
+        ),
       );
     });
 
-    test('propagates a search data source failure unchanged', () async {
+    test('converts Dio network errors without leaking Dio types', () async {
+      dataSource.weatherFailure = DioException(
+        requestOptions: RequestOptions(path: '/forecast'),
+        type: DioExceptionType.connectionTimeout,
+      );
+
+      await expectLater(
+        repository.getWeather(_cairo),
+        throwsA(
+          isA<AppFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AppFailureKind.timeout,
+          ),
+        ),
+      );
+    });
+
+    test('keeps safe HTTP status metadata for diagnostics', () async {
+      dataSource.weatherFailure = DioException(
+        requestOptions: RequestOptions(path: '/forecast'),
+        type: DioExceptionType.badResponse,
+        response: Response<Object?>(
+          requestOptions: RequestOptions(path: '/forecast'),
+          statusCode: 503,
+        ),
+      );
+
+      await expectLater(
+        repository.getWeather(_cairo),
+        throwsA(
+          isA<AppFailure>()
+              .having(
+                (failure) => failure.kind,
+                'kind',
+                AppFailureKind.serviceUnavailable,
+              )
+              .having((failure) => failure.statusCode, 'status code', 503),
+        ),
+      );
+    });
+
+    test('converts search source failures to a domain failure', () async {
       final failure = StateError('search source failed');
       dataSource.searchFailure = failure;
 
-      await expectLater(repository.searchCities('Cairo'), throwsA(same(failure)));
+      await expectLater(
+        repository.searchCities('Cairo'),
+        throwsA(isA<AppFailure>()),
+      );
     });
   });
 
@@ -74,7 +141,9 @@ void main() {
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
-      dataSource = _FakePreferencesDataSource(await SharedPreferences.getInstance());
+      dataSource = _FakePreferencesDataSource(
+        await SharedPreferences.getInstance(),
+      );
       repository = CityPreferencesRepositoryImpl(dataSource);
     });
 
@@ -85,11 +154,11 @@ void main() {
         latitude: 35.6762,
         longitude: 139.6503,
       );
-      dataSource.selectedCity = tokyo;
-      dataSource.favoriteCities = [tokyo];
+      dataSource.selectedCity = CityPreferencesModel.fromDomain(tokyo);
+      dataSource.favoriteCities = [CityPreferencesModel.fromDomain(tokyo)];
 
-      expect(await repository.getSelectedCity(), same(tokyo));
-      expect((await repository.getFavoriteCities()).single, same(tokyo));
+      expect((await repository.getSelectedCity())?.name, tokyo.name);
+      expect((await repository.getFavoriteCities()).single.name, tokyo.name);
     });
 
     test('delegates saves to the data source', () async {
@@ -103,35 +172,41 @@ void main() {
       await repository.saveSelectedCity(tokyo);
       await repository.saveFavoriteCities([tokyo]);
 
-      expect(dataSource.savedSelectedCity, same(tokyo));
-      expect(dataSource.savedFavoriteCities.single, same(tokyo));
+      expect(dataSource.savedSelectedCity?.toDomain().name, tokyo.name);
+      expect(dataSource.savedFavoriteCities.single.toDomain().name, tokyo.name);
     });
 
-    test('propagates a data source read failure unchanged', () async {
+    test('converts a data source read failure to a domain failure', () async {
       final failure = StateError('preferences source failed');
       dataSource.readFailure = failure;
 
-      await expectLater(repository.getSelectedCity(), throwsA(same(failure)));
+      await expectLater(
+        repository.getSelectedCity(),
+        throwsA(isA<AppFailure>()),
+      );
     });
   });
 
-  test('CurrentLocationRepositoryImpl forwards the user initiated flag', () async {
-    SharedPreferences.setMockInitialValues({});
-    final dataSource = _FakeLocationDataSource(
-      await SharedPreferences.getInstance(),
-    );
-    const tokyo = City(
-      name: 'Tokyo',
-      country: 'Japan',
-      latitude: 35.6762,
-      longitude: 139.6503,
-    );
-    dataSource.result = tokyo;
-    final repository = CurrentLocationRepositoryImpl(dataSource);
+  test(
+    'CurrentLocationRepositoryImpl forwards the user initiated flag',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final dataSource = _FakeLocationDataSource(
+        await SharedPreferences.getInstance(),
+      );
+      const tokyo = City(
+        name: 'Tokyo',
+        country: 'Japan',
+        latitude: 35.6762,
+        longitude: 139.6503,
+      );
+      dataSource.result = tokyo;
+      final repository = CurrentLocationRepositoryImpl(dataSource);
 
-    expect(await repository.getCurrentCity(userInitiated: true), same(tokyo));
-    expect(dataSource.wasUserInitiated, isTrue);
-  });
+      expect(await repository.getCurrentCity(userInitiated: true), same(tokyo));
+      expect(dataSource.wasUserInitiated, isTrue);
+    },
+  );
 }
 
 const _cairo = City(
@@ -141,36 +216,25 @@ const _cairo = City(
   longitude: 31.2357,
 );
 
-WeatherSnapshot _snapshot(City city) => WeatherSnapshot(
-  city: city,
-  temperature: 25,
-  feelsLike: 26,
-  humidity: 50,
-  windSpeed: 9,
-  code: 1,
-  updatedAt: DateTime.utc(2026, 11, 30),
-  forecast: const [],
-);
-
 class _FakeWeatherDataSource extends WeatherRemoteDataSource {
   _FakeWeatherDataSource() : super();
 
-  WeatherSnapshot? weatherResult;
+  WeatherResponseModel? weatherResult;
   Object? weatherFailure;
-  List<City>? searchResult;
+  List<GeocodingCityModel>? searchResult;
   Object? searchFailure;
   City? requestedCity;
   String? requestedQuery;
 
   @override
-  Future<WeatherSnapshot> getWeather(City city) async {
+  Future<WeatherResponseModel> getWeather(City city) async {
     requestedCity = city;
     if (weatherFailure case final failure?) throw failure;
     return weatherResult!;
   }
 
   @override
-  Future<List<City>> searchCities(String query) async {
+  Future<List<GeocodingCityModel>> searchCities(String query) async {
     requestedQuery = query;
     if (searchFailure case final failure?) throw failure;
     return searchResult!;
@@ -181,35 +245,35 @@ class _FakePreferencesDataSource extends CityPreferencesDataSource {
   _FakePreferencesDataSource(SharedPreferences preferences)
     : super(preferences);
 
-  City? selectedCity;
-  List<City> favoriteCities = [];
-  City? savedSelectedCity;
-  List<City> savedFavoriteCities = [];
+  CityPreferencesModel? selectedCity;
+  List<CityPreferencesModel> favoriteCities = [];
+  CityPreferencesModel? savedSelectedCity;
+  List<CityPreferencesModel> savedFavoriteCities = [];
   Object? readFailure;
 
   @override
-  Future<City?> getSelectedCity() async {
+  Future<CityPreferencesModel?> getSelectedCity() async {
     if (readFailure case final failure?) throw failure;
     return selectedCity;
   }
 
   @override
-  Future<List<City>> getFavoriteCities() async => favoriteCities;
+  Future<List<CityPreferencesModel>> getFavoriteCities() async =>
+      favoriteCities;
 
   @override
-  Future<void> saveSelectedCity(City city) async {
+  Future<void> saveSelectedCity(CityPreferencesModel city) async {
     savedSelectedCity = city;
   }
 
   @override
-  Future<void> saveFavoriteCities(List<City> cities) async {
+  Future<void> saveFavoriteCities(List<CityPreferencesModel> cities) async {
     savedFavoriteCities = cities;
   }
 }
 
 class _FakeLocationDataSource extends DeviceLocationDataSource {
-  _FakeLocationDataSource(SharedPreferences preferences)
-    : super(preferences);
+  _FakeLocationDataSource(SharedPreferences preferences) : super(preferences);
 
   City? result;
   bool? wasUserInitiated;

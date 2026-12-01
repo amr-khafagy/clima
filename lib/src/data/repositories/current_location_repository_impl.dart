@@ -1,5 +1,6 @@
 import '../../domain/models/weather.dart';
 import '../../domain/repositories/current_location_repository.dart';
+import '../data_failure_mapper.dart';
 import '../datasources/device_location_data_source.dart';
 
 class CurrentLocationRepositoryImpl implements CurrentLocationRepository {
@@ -9,5 +10,7 @@ class CurrentLocationRepositoryImpl implements CurrentLocationRepository {
 
   @override
   Future<City?> getCurrentCity({bool userInitiated = false}) =>
-      _dataSource.getCurrentCity(userInitiated: userInitiated);
+      DataFailureMapper.guarded(
+        () => _dataSource.getCurrentCity(userInitiated: userInitiated),
+      );
 }
