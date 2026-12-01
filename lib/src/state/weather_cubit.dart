@@ -11,17 +11,12 @@ import 'app_error_handler.dart';
 
 class WeatherCubit extends Cubit<WeatherState> {
   WeatherCubit({
-    required WeatherRepository weatherRepository,
-    required SearchCities searchCities,
-    required CityPreferencesRepository preferencesRepository,
-    required ToggleFavorite toggleFavorite,
-    CurrentLocationRepository? currentLocationRepository,
-  }) : _weatherRepository = weatherRepository,
-       _searchCities = searchCities,
-       _preferencesRepository = preferencesRepository,
-       _toggleFavorite = toggleFavorite,
-       _currentLocationRepository = currentLocationRepository,
-       super(const WeatherState());
+    required this._weatherRepository,
+    required this._searchCities,
+    required this._preferencesRepository,
+    required this._toggleFavorite,
+    this._currentLocationRepository,
+  }) : super(const WeatherState());
 
   final WeatherRepository _weatherRepository;
   final SearchCities _searchCities;
