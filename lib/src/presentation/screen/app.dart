@@ -128,8 +128,8 @@ class _WeatherHomeState extends State<WeatherHome> {
           _forecast(snapshot.forecast),
           const SizedBox(height: 23),
           _sectionTitle(
-            'Todayâ€™s highlights',
-            'Local time Â· ${_time(snapshot.updatedAt)}',
+            'Today’s highlights',
+            'Local time · ${_time(snapshot.updatedAt)}',
           ),
           const SizedBox(height: 12),
           _highlights(snapshot),
@@ -278,7 +278,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${w.temperature.round()}Â°',
+                      '${w.temperature.round()}°',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 76,
@@ -298,7 +298,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Feels like ${w.feelsLike.round()}Â°',
+                      'Feels like ${w.feelsLike.round()}°',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 12,
@@ -365,7 +365,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                 style: const TextStyle(fontSize: 24),
               ),
               Text(
-                '${day.max.round()}Â°  ${day.min.round()}Â°',
+                '${day.max.round()}°  ${day.min.round()}°',
                 style: const TextStyle(
                   color: _ink,
                   fontSize: 11,
@@ -451,7 +451,7 @@ class _WeatherHomeState extends State<WeatherHome> {
         const Icon(Icons.cloud_off_rounded, color: _blue, size: 38),
         const SizedBox(height: 10),
         const Text(
-          'Couldnâ€™t load the forecast',
+          'Couldn’t load the forecast',
           style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 5),
