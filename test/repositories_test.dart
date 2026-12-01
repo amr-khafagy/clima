@@ -191,9 +191,7 @@ void main() {
     'CurrentLocationRepositoryImpl forwards the user initiated flag',
     () async {
       SharedPreferences.setMockInitialValues({});
-      final dataSource = _FakeLocationDataSource(
-        await SharedPreferences.getInstance(),
-      );
+      final dataSource = _FakeLocationDataSource();
       const tokyo = City(
         name: 'Tokyo',
         country: 'Japan',
@@ -273,7 +271,7 @@ class _FakePreferencesDataSource extends CityPreferencesDataSource {
 }
 
 class _FakeLocationDataSource extends DeviceLocationDataSource {
-  _FakeLocationDataSource(SharedPreferences preferences) : super(preferences);
+  _FakeLocationDataSource() : super();
 
   City? result;
   bool? wasUserInitiated;

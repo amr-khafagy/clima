@@ -9,8 +9,20 @@ class CurrentLocationRepositoryImpl implements CurrentLocationRepository {
   final DeviceLocationDataSource _dataSource;
 
   @override
+  Future<LocationAccessStatus> getAccessStatus() =>
+      DataFailureMapper.guarded(_dataSource.getAccessStatus);
+
+  @override
   Future<City?> getCurrentCity({bool userInitiated = false}) =>
       DataFailureMapper.guarded(
         () => _dataSource.getCurrentCity(userInitiated: userInitiated),
       );
+
+  @override
+  Future<bool> openAppSettings() =>
+      DataFailureMapper.guarded(_dataSource.openAppSettings);
+
+  @override
+  Future<bool> openLocationSettings() =>
+      DataFailureMapper.guarded(_dataSource.openLocationSettings);
 }

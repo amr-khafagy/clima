@@ -1,29 +1,40 @@
 import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/weather.dart';
+import '../../domain/repositories/current_location_repository.dart';
 
 class DeviceLocationDataSource {
-  const DeviceLocationDataSource(this._preferences);
+  const DeviceLocationDataSource();
 
-  final SharedPreferences _preferences;
-  static const _promptedKey = 'clima.location_permission_prompted';
+  Future<LocationAccessStatus> getAccessStatus() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      return LocationAccessStatus.serviceDisabled;
+    }
+
+    return switch (await Geolocator.checkPermission()) {
+      LocationPermission.denied => LocationAccessStatus.denied,
+      LocationPermission.deniedForever => LocationAccessStatus.permanentlyDenied,
+      LocationPermission.whileInUse || LocationPermission.always =>
+        LocationAccessStatus.granted,
+      LocationPermission.unableToDetermine => LocationAccessStatus.denied,
+    };
+  }
 
   Future<City?> getCurrentCity({bool userInitiated = false}) async {
-    if (!await Geolocator.isLocationServiceEnabled()) return null;
-
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      final alreadyPrompted = _preferences.getBool(_promptedKey) ?? false;
-      if (!userInitiated && alreadyPrompted) return null;
-      if (!userInitiated) await _preferences.setBool(_promptedKey, true);
-      permission = await Geolocator.requestPermission();
+    var status = await getAccessStatus();
+    if (status == LocationAccessStatus.denied && userInitiated) {
+      final permission = await Geolocator.requestPermission();
+      status = switch (permission) {
+        LocationPermission.denied => LocationAccessStatus.denied,
+        LocationPermission.deniedForever =>
+          LocationAccessStatus.permanentlyDenied,
+        LocationPermission.whileInUse || LocationPermission.always =>
+          LocationAccessStatus.granted,
+        LocationPermission.unableToDetermine => LocationAccessStatus.denied,
+      };
     }
 
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      return null;
-    }
+    if (status != LocationAccessStatus.granted) return null;
 
     final position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
@@ -39,4 +50,8 @@ class DeviceLocationDataSource {
       longitude: position.longitude,
     );
   }
+
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 }

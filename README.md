@@ -43,31 +43,35 @@ flutter test
 
 ```text
 lib/
-  main.dart                       # Composition root
+  main.dart
   src/
     data/
-      datasources/                # HTTP, local preferences, device location
-      models/                     # API and persistence models
-      repositories/                # Domain contract implementations and mapping
-      data_failure_mapper.dart    # Converts external failures to Domain failures
+      datasources/      # Open-Meteo remote, device location, saved cities
+      repositories/     # repository implementations
     domain/
-      models/                      # App concepts and technology-independent failures
-      repositories/                # Contracts
-      usecases/                    # Search and favorite business rules
+      models/           # weather models
+      repositories/     # repository interfaces
+      usecases/         # weather, location and saved-city use cases
     presentation/
-      screen/
-      widgets/
-    state/
-      app_error_handler.dart
-      weather_cubit.dart
-      weather_state.dart
-
-test/                             # Unit, integration-style, and widget tests
+      screen/           # main app screen
+      widgets/          # city search sheet, saved cities
+    state/              # WeatherCubit, WeatherState, error handler
+test/                   # unit and widget tests
 ```
 
-`main.dart` creates and connects the concrete dependencies. The Domain layer stays independent of Flutter and external services. Data models parse API and stored JSON, and repositories map them to Domain models. The Cubit coordinates UI state and asynchronous operations; widgets render state and send user actions.
+The app follows a layered structure. The data layer owns API requests, device location, local storage and JSON mapping. The domain layer holds the models, repository interfaces and use cases. The state layer uses a Cubit to coordinate UI state. Widgets in the presentation layer render the current state and send user actions to the Cubit.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the dependency direction and the decisions behind manual dependency injection, repository contracts, model mapping, UseCases, failure handling, and resource ownership.
+## Testing
+
+Run the tests with `flutter test`. The `test/` folder covers:
+
+- `weather_cubit_test.dart`: Cubit state transitions
+- `repositories_test.dart`: repository behavior
+- `use_cases_test.dart`: use cases
+- `weather_remote_data_source_test.dart`: API data source and mapping
+- `device_location_data_source_test.dart`: device location data source
+- `city_preferences_persistence_test.dart`: saved cities and selected city persistence
+- `weather_widget_test.dart`: widget test
 
 ## API and attribution
 
@@ -75,7 +79,7 @@ Weather data is provided by [Open-Meteo](https://open-meteo.com/). Review the pr
 
 ## Possible next steps
 
-- Hourly weather details and richer condition descriptions
+- Weather details by hour and richer condition descriptions
 - Accessibility review and localization
 - CI workflow for formatting, analysis, and tests
 

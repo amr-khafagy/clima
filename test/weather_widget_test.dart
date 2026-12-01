@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:clima/src/domain/models/weather.dart';
 import 'package:clima/src/domain/repositories/city_preferences_repository.dart';
+import 'package:clima/src/domain/repositories/current_location_repository.dart';
 import 'package:clima/src/domain/repositories/weather_repository.dart';
 import 'package:clima/src/domain/usecases/city_preferences_use_cases.dart';
 import 'package:clima/src/domain/usecases/weather_use_cases.dart';
 import 'package:clima/src/presentation/screen/app.dart';
+import 'package:clima/src/presentation/widgets/city_search_sheet.dart';
 import 'package:clima/src/state/weather_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,16 +17,19 @@ void main() {
   group('Weather UI', () {
     late _WeatherRepository weatherRepository;
     late _PreferencesRepository preferencesRepository;
+    late _LocationRepository locationRepository;
     late WeatherCubit cubit;
 
     setUp(() {
       weatherRepository = _WeatherRepository();
       preferencesRepository = _PreferencesRepository();
+      locationRepository = _LocationRepository();
       cubit = WeatherCubit(
         weatherRepository: weatherRepository,
         searchCities: SearchCities(weatherRepository),
         preferencesRepository: preferencesRepository,
         toggleFavorite: const ToggleFavorite(),
+        currentLocationRepository: locationRepository,
       );
     });
 
@@ -121,6 +127,60 @@ void main() {
       expect(weatherRepository.searchQueries, ['London']);
     });
 
+    testWidgets('search keeps results visible and scrollable above keyboard', (
+      tester,
+    ) async {
+      addTearDown(() async {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetViewInsets();
+        tester.binding.platformDispatcher.textScaleFactorTestValue = 1;
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 1.5;
+      weatherRepository.searchResult = List.generate(
+        20,
+        (index) => City(
+          name: 'City $index',
+          country: 'Testland',
+          latitude: index.toDouble(),
+          longitude: index.toDouble(),
+        ),
+      );
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+      await tester.tap(find.byTooltip('Search city'));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      await tester.pumpAndSettle();
+
+      final searchField = find.byType(TextField);
+      expect(tester.getRect(searchField).bottom, lessThan(380));
+      await tester.enterText(searchField, 'City');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      final resultsList = find.descendant(
+        of: find.byType(CitySearchSheet),
+        matching: find.byType(ListView),
+      );
+      final resultsScrollable = find.descendant(
+        of: resultsList,
+        matching: find.byType(Scrollable),
+      );
+      expect(resultsList, findsOneWidget);
+      expect(find.text('City 0'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('City 19'),
+        250,
+        scrollable: resultsScrollable,
+      );
+      expect(find.text('City 19'), findsOneWidget);
+      expect(tester.getRect(searchField).bottom, lessThan(380));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('shows the empty state when there are no saved cities', (
       tester,
     ) async {
@@ -136,7 +196,255 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('explains location use before requesting permission', (
+      tester,
+    ) async {
+      addTearDown(() async {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.binding.platformDispatcher.textScaleFactorTestValue = 1;
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      locationRepository.accessStatus = LocationAccessStatus.granted;
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      await tester.tap(find.byTooltip('Use my location'));
+      await tester.pumpAndSettle();
+      expect(find.text('Use your location?'), findsOneWidget);
+      expect(find.textContaining('show the weather near you'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(locationRepository.currentLocationRequests, 0);
+
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(locationRepository.currentLocationRequests, 1);
+    });
+
+    testWidgets('permanently denied location offers settings and retry', (
+      tester,
+    ) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      locationRepository.accessStatus = LocationAccessStatus.permanentlyDenied;
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      await tester.tap(find.byTooltip('Use my location'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('permission is blocked'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Open app settings'), findsOneWidget);
+      await tester.tap(find.text('Open app settings'));
+      await tester.pumpAndSettle();
+      expect(locationRepository.appSettingsRequests, 1);
+    });
+
+    testWidgets('disabled location services offer system settings', (
+      tester,
+    ) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      locationRepository.accessStatus = LocationAccessStatus.serviceDisabled;
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      await tester.tap(find.byTooltip('Use my location'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Location settings'), findsOneWidget);
+      await tester.tap(find.text('Location settings'));
+      await tester.pumpAndSettle();
+      expect(locationRepository.locationSettingsRequests, 1);
+    });
+
+    testWidgets('icon actions expose descriptive screen reader labels', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      await cubit.refresh();
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      expect(
+        tester
+            .getSemantics(find.byTooltip('Search city'))
+            .getSemanticsData()
+            .tooltip,
+        'Search city',
+      );
+      expect(
+        tester
+            .getSemantics(find.byTooltip('Use my location'))
+            .getSemanticsData()
+            .tooltip,
+        'Use my location',
+      );
+      expect(
+        tester
+            .getSemantics(find.byTooltip('Save city'))
+            .getSemanticsData()
+            .tooltip,
+        'Save city',
+      );
+
+      await tester.tap(find.text('Saved'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getSemantics(find.byTooltip('Search cities'))
+            .getSemanticsData()
+            .tooltip,
+        'Search cities',
+      );
+      expect(find.bySemanticsLabel('Saved places'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    test('text colors meet WCAG AA contrast on their backgrounds', () {
+      const muted = Color(0xFF5E6B80);
+      const blue = Color(0xFF365FC9);
+      const heroStart = Color(0xFF315FD2);
+      const heroEnd = Color(0xFF456CC9);
+      const canvas = Color(0xFFF4F7FC);
+      const paleBlue = Color(0xFFEAF0FF);
+
+      expect(_contrastRatio(muted, Colors.white), greaterThanOrEqualTo(4.5));
+      expect(_contrastRatio(muted, canvas), greaterThanOrEqualTo(4.5));
+      expect(_contrastRatio(blue, Colors.white), greaterThanOrEqualTo(4.5));
+      expect(_contrastRatio(blue, paleBlue), greaterThanOrEqualTo(4.5));
+      expect(
+        _contrastRatio(Colors.white, heroStart),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(_contrastRatio(Colors.white, heroEnd), greaterThanOrEqualTo(4.5));
+    });
+
+    testWidgets('larger text scales keep weather and saved layouts usable', (
+      tester,
+    ) async {
+      addTearDown(() async {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        tester.binding.platformDispatcher.textScaleFactorTestValue = 1;
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+
+      for (final scale in [1.3, 1.5, 2.0]) {
+        tester.binding.platformDispatcher.textScaleFactorTestValue = scale;
+        final scaledCubit = WeatherCubit(
+          weatherRepository: weatherRepository,
+          searchCities: SearchCities(weatherRepository),
+          preferencesRepository: preferencesRepository,
+          toggleFavorite: const ToggleFavorite(),
+          currentLocationRepository: locationRepository,
+        );
+        await scaledCubit.refresh();
+        await tester.pumpWidget(ClimaApp(cubit: scaledCubit));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Weather'));
+        await tester.pumpAndSettle();
+        final layoutError = tester.takeException();
+        expect(layoutError, isNull, reason: 'text scale: $scale');
+
+        await tester.tap(find.text('Saved'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'saved tab text scale: $scale',
+        );
+      }
+    });
+
+    testWidgets(
+      'layout fits narrow and wide screens, including search keyboard',
+      (tester) async {
+        addTearDown(() async {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          tester.view.resetViewInsets();
+          tester.view.resetViewPadding();
+          tester.binding.platformDispatcher.textScaleFactorTestValue = 1;
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+
+        for (final size in [
+          const Size(320, 568),
+          const Size(360, 740),
+          const Size(800, 1024),
+        ]) {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          tester.binding.platformDispatcher.textScaleFactorTestValue = 1;
+
+          final screenCubit = WeatherCubit(
+            weatherRepository: weatherRepository,
+            searchCities: SearchCities(weatherRepository),
+            preferencesRepository: preferencesRepository,
+            toggleFavorite: const ToggleFavorite(),
+          );
+          await screenCubit.refresh();
+          await tester.pumpWidget(ClimaApp(cubit: screenCubit));
+          await tester.pumpAndSettle();
+          final layoutException = tester.takeException();
+          expect(
+            layoutException,
+            isNull,
+            reason: 'screen size: $size; $layoutException',
+          );
+          await tester.tap(find.text('Saved'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'saved tab: $size');
+        }
+
+        tester.view.physicalSize = const Size(320, 568);
+        final searchCubit = WeatherCubit(
+          weatherRepository: weatherRepository,
+          searchCities: SearchCities(weatherRepository),
+          preferencesRepository: preferencesRepository,
+          toggleFavorite: const ToggleFavorite(),
+          currentLocationRepository: locationRepository,
+        );
+        await searchCubit.refresh();
+        await tester.pumpWidget(ClimaApp(cubit: searchCubit));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Weather'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Search city'));
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'search keyboard');
+      },
+    );
   });
+}
+
+double _contrastRatio(Color foreground, Color background) {
+  double luminance(Color color) {
+    double linear(int channel) {
+      final value = channel / 255;
+      return value <= .04045
+          ? value / 12.92
+          : math.pow((value + .055) / 1.055, 2.4).toDouble();
+    }
+
+    return .2126 * linear(color.red) +
+        .7152 * linear(color.green) +
+        .0722 * linear(color.blue);
+  }
+
+  final first = luminance(foreground);
+  final second = luminance(background);
+  return (first > second ? first + .05 : second + .05) /
+      (first > second ? second + .05 : first + .05);
 }
 
 const _london = City(
@@ -193,4 +501,39 @@ class _PreferencesRepository implements CityPreferencesRepository {
 
   @override
   Future<void> saveSelectedCity(City city) async {}
+}
+
+class _LocationRepository implements CurrentLocationRepository {
+  LocationAccessStatus accessStatus = LocationAccessStatus.granted;
+  int currentLocationRequests = 0;
+  int appSettingsRequests = 0;
+  int locationSettingsRequests = 0;
+
+  @override
+  Future<LocationAccessStatus> getAccessStatus() async => accessStatus;
+
+  @override
+  Future<City?> getCurrentCity({bool userInitiated = false}) async {
+    currentLocationRequests++;
+    return accessStatus == LocationAccessStatus.granted
+        ? const City(
+            name: 'My location',
+            country: '',
+            latitude: 30.0444,
+            longitude: 31.2357,
+          )
+        : null;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    appSettingsRequests++;
+    return true;
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    locationSettingsRequests++;
+    return true;
+  }
 }

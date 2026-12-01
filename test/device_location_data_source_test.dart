@@ -3,22 +3,19 @@ import 'dart:async';
 import 'package:clima/src/data/datasources/device_location_data_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:clima/src/domain/repositories/current_location_repository.dart';
 
 void main() {
   group('DeviceLocationDataSource', () {
-    late SharedPreferences preferences;
     late _FakeGeolocatorPlatform platform;
     late GeolocatorPlatform originalPlatform;
     late DeviceLocationDataSource dataSource;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      preferences = await SharedPreferences.getInstance();
       originalPlatform = GeolocatorPlatform.instance;
       platform = _FakeGeolocatorPlatform();
       GeolocatorPlatform.instance = platform;
-      dataSource = DeviceLocationDataSource(preferences);
+      dataSource = const DeviceLocationDataSource();
     });
 
     tearDown(() {
@@ -37,14 +34,33 @@ void main() {
       expect(platform.permissionRequestCount, 0);
     });
 
-    test('requests permission and returns no city when permission is denied', () async {
+    test('does not ask for permission until the user requests location', () async {
       platform.permission = LocationPermission.denied;
       platform.permissionAfterRequest = LocationPermission.denied;
 
       expect(await dataSource.getCurrentCity(), isNull);
-      expect(platform.permissionRequestCount, 1);
+      expect(platform.permissionRequestCount, 0);
       expect(platform.positionRequestCount, 0);
-      expect(preferences.getBool('clima.location_permission_prompted'), isTrue);
+    });
+
+    test('requests permission after a user initiated location request', () async {
+      platform.permission = LocationPermission.denied;
+      platform.permissionAfterRequest = LocationPermission.whileInUse;
+
+      final city = await dataSource.getCurrentCity(userInitiated: true);
+
+      expect(city?.name, 'My location');
+      expect(platform.permissionRequestCount, 1);
+      expect(platform.positionRequestCount, 1);
+    });
+
+    test('reports permanently denied permission', () async {
+      platform.permission = LocationPermission.deniedForever;
+
+      expect(
+        await dataSource.getAccessStatus(),
+        LocationAccessStatus.permanentlyDenied,
+      );
     });
 
     test('does not request permission again when permission is denied forever', () async {
@@ -83,7 +99,6 @@ void main() {
       expect(city, isNull);
       expect(platform.permissionRequestCount, 1);
       expect(platform.positionRequestCount, 0);
-      expect(preferences.getBool('clima.location_permission_prompted'), isNull);
     });
   });
 }
@@ -129,4 +144,10 @@ class _FakeGeolocatorPlatform extends GeolocatorPlatform {
       speedAccuracy: 0,
     );
   }
+
+  @override
+  Future<bool> openAppSettings() async => true;
+
+  @override
+  Future<bool> openLocationSettings() async => true;
 }

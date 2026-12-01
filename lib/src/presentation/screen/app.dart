@@ -8,8 +8,8 @@ import '../widgets/city_search_sheet.dart';
 import '../widgets/saved_cities_widget.dart';
 
 const _ink = Color(0xFF152343);
-const _muted = Color(0xFF8290A8);
-const _blue = Color(0xFF4E7BFF);
+const _muted = Color(0xFF5E6B80);
+const _blue = Color(0xFF365FC9);
 const _canvas = Color(0xFFF4F7FC);
 
 class ClimaApp extends StatefulWidget {
@@ -77,7 +77,6 @@ class _WeatherHomeState extends State<WeatherHome> {
               ),
       ),
       bottomNavigationBar: NavigationBar(
-        height: 68,
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFEAF0FF),
         selectedIndex: _tab,
@@ -98,63 +97,63 @@ class _WeatherHomeState extends State<WeatherHome> {
 
   Widget _buildHome() => RefreshIndicator(
     onRefresh: c.refresh,
-    child: ListView(
-      padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
-      children: [
-        _topBar(),
-        if (c.locationError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              c.locationError!,
-              style: const TextStyle(color: _muted, fontSize: 12),
-            ),
-          ),
-        if (c.error != null && c.weather != null)
-          _weatherUpdateWarning(c.error!, c.refresh, c.loading),
-        const SizedBox(height: 22),
-        if (c.loading && c.weather == null)
-          const SizedBox(
-            height: 440,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        if (c.error != null && c.weather == null)
-          _errorCard(c.error!, c.refresh),
-        if (c.weather case final snapshot?) ...[
-          _hero(snapshot),
-          const SizedBox(height: 22),
-          _sectionTitle('This week', '7 day forecast'),
-          const SizedBox(height: 12),
-          _forecast(snapshot.forecast),
-          const SizedBox(height: 23),
-          _sectionTitle(
-            'Todayâ€™s highlights',
-            'Local time Â· ${_time(snapshot.updatedAt)}',
-          ),
-          const SizedBox(height: 12),
-          _highlights(snapshot),
-          const SizedBox(height: 15),
-          const Center(
-            child: Text(
-              'Weather data by Open-Meteo',
-              style: TextStyle(color: _muted, fontSize: 11),
-            ),
-          ),
-        ],
-      ],
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
+          children: [
+            _topBar(),
+            if (c.locationError != null) _locationErrorCard(),
+            if (c.error != null && c.weather != null)
+              _weatherUpdateWarning(c.error!, c.refresh, c.loading),
+            const SizedBox(height: 22),
+            if (c.loading && c.weather == null)
+              const SizedBox(
+                height: 440,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            if (c.error != null && c.weather == null)
+              _errorCard(c.error!, c.refresh),
+            if (c.weather case final snapshot?) ...[
+              _hero(snapshot),
+              const SizedBox(height: 22),
+              _sectionTitle('This week', '7 day forecast'),
+              const SizedBox(height: 12),
+              _forecast(snapshot.forecast),
+              const SizedBox(height: 23),
+              _sectionTitle(
+                'Todayâ€™s highlights',
+                'Local time Â· ${_time(snapshot.updatedAt)}',
+              ),
+              const SizedBox(height: 12),
+              _highlights(snapshot),
+              const SizedBox(height: 15),
+              const Center(
+                child: Text(
+                  'Weather data by Open-Meteo',
+                  style: TextStyle(color: _muted, fontSize: 11),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     ),
   );
 
   Widget _topBar() => Row(
     children: [
-      Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
+      ExcludeSemantics(
+        child: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Icon(Icons.wb_sunny_rounded, color: _blue),
         ),
-        child: const Icon(Icons.wb_sunny_rounded, color: _blue),
       ),
       const SizedBox(width: 11),
       const Expanded(
@@ -187,7 +186,7 @@ class _WeatherHomeState extends State<WeatherHome> {
         tooltip: 'Search city',
       ),
       IconButton.filledTonal(
-        onPressed: c.locating ? null : c.useCurrentLocation,
+        onPressed: c.locating ? null : _requestLocationWithRationale,
         icon: c.locating
             ? const SizedBox(
                 width: 18,
@@ -214,7 +213,9 @@ class _WeatherHomeState extends State<WeatherHome> {
           backgroundColor: Colors.white,
           foregroundColor: c.isFavorite(c.selectedCity) ? _blue : _ink,
         ),
-        tooltip: 'Save city',
+        tooltip: c.isFavorite(c.selectedCity)
+            ? 'Remove city from saved cities'
+            : 'Save city',
       ),
     ],
   );
@@ -225,7 +226,7 @@ class _WeatherHomeState extends State<WeatherHome> {
       padding: const EdgeInsets.fromLTRB(23, 22, 20, 20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF416EF0), Color(0xFF7194FF)],
+          colors: [Color(0xFF315FD2), Color(0xFF456CC9)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -243,15 +244,19 @@ class _WeatherHomeState extends State<WeatherHome> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.location_on_rounded,
-                color: Colors.white70,
-                size: 16,
+              const ExcludeSemantics(
+                child: Icon(
+                  Icons.location_on_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
               ),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   w.city.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -261,7 +266,7 @@ class _WeatherHomeState extends State<WeatherHome> {
               const Text(
                 'NOW',
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: Colors.white,
                   letterSpacing: 1.4,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -299,15 +304,17 @@ class _WeatherHomeState extends State<WeatherHome> {
                     const SizedBox(height: 4),
                     Text(
                       'Feels like ${w.feelsLike.round()}Â°',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ],
                 ),
               ),
-              Text(description.icon, style: const TextStyle(fontSize: 74)),
+              ExcludeSemantics(
+                child: Text(
+                  description.icon,
+                  style: const TextStyle(fontSize: 64),
+                ),
+              ),
             ],
           ),
         ],
@@ -318,12 +325,15 @@ class _WeatherHomeState extends State<WeatherHome> {
   Widget _sectionTitle(String title, String trailing) => Row(
     children: [
       Expanded(
-        child: Text(
-          title,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+        child: Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -360,9 +370,11 @@ class _WeatherHomeState extends State<WeatherHome> {
                   color: index == 0 ? _blue : _muted,
                 ),
               ),
-              Text(
-                WeatherDescription.fromCode(day.code).icon,
-                style: const TextStyle(fontSize: 24),
+              ExcludeSemantics(
+                child: Text(
+                  WeatherDescription.fromCode(day.code).icon,
+                  style: const TextStyle(fontSize: 24),
+                ),
               ),
               Text(
                 '${day.max.round()}Â°  ${day.min.round()}Â°',
@@ -375,7 +387,9 @@ class _WeatherHomeState extends State<WeatherHome> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.water_drop, size: 10, color: _blue),
+                  const ExcludeSemantics(
+                    child: Icon(Icons.water_drop, size: 10, color: _blue),
+                  ),
                   Text(
                     ' ${day.precipitation}%',
                     style: const TextStyle(color: _muted, fontSize: 9),
@@ -483,7 +497,11 @@ class _WeatherHomeState extends State<WeatherHome> {
     ),
     child: Row(
       children: [
-        const Icon(Icons.cloud_off_outlined, color: Color(0xFF9A6815), size: 18),
+        const Icon(
+          Icons.cloud_off_outlined,
+          color: Color(0xFF9A6815),
+          size: 18,
+        ),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
@@ -514,6 +532,95 @@ class _WeatherHomeState extends State<WeatherHome> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const CitySearchSheet(),
+    );
+  }
+
+  bool _locationRationaleAccepted = false;
+
+  Future<void> _requestLocationWithRationale() async {
+    if (!_locationRationaleAccepted) {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          scrollable: true,
+          icon: const Icon(Icons.my_location_rounded, color: _blue),
+          title: const Text('Use your location?'),
+          content: const Text(
+            'Clima uses your device location to show the weather near you. '
+            'Your coordinates are used to find the local forecast. You can '
+            'also search for a city instead.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true || !mounted) return;
+      _locationRationaleAccepted = true;
+    }
+    await c.useCurrentLocation();
+  }
+
+  Widget _locationErrorCard() {
+    final action = c.state.locationRecoveryAction;
+    final actionLabel = switch (action) {
+      LocationRecoveryAction.appSettings => 'Open app settings',
+      LocationRecoveryAction.locationSettings => 'Location settings',
+      LocationRecoveryAction.retry || null => null,
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4DE),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.location_off_outlined, color: _ink, size: 20),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  c.locationError!,
+                  style: const TextStyle(color: _ink, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: c.locating ? null : _requestLocationWithRationale,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try again'),
+              ),
+              if (actionLabel != null)
+                TextButton.icon(
+                  onPressed: action == LocationRecoveryAction.appSettings
+                      ? c.openAppSettings
+                      : c.openLocationSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                  label: Text(actionLabel),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

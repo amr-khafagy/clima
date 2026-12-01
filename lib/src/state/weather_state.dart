@@ -1,5 +1,7 @@
 import 'package:clima/src/domain/models/weather.dart';
 
+enum LocationRecoveryAction { retry, appSettings, locationSettings }
+
 class WeatherState {
   const WeatherState({
     this.selectedCity = const City(
@@ -17,6 +19,7 @@ class WeatherState {
     this.error,
     this.searchError,
     this.locationError,
+    this.locationRecoveryAction,
   });
 
   final City selectedCity;
@@ -29,6 +32,7 @@ class WeatherState {
   final String? error;
   final String? searchError;
   final String? locationError;
+  final LocationRecoveryAction? locationRecoveryAction;
 
   WeatherState copyWith({
     City? selectedCity,
@@ -45,6 +49,7 @@ class WeatherState {
     bool clearSearchError = false,
     String? locationError,
     bool clearLocationError = false,
+    LocationRecoveryAction? locationRecoveryAction,
   }) => WeatherState(
     selectedCity: selectedCity ?? this.selectedCity,
     weather: clearWeather ? null : weather ?? this.weather,
@@ -58,5 +63,8 @@ class WeatherState {
     locationError: clearLocationError
         ? null
         : locationError ?? this.locationError,
+    locationRecoveryAction: clearLocationError
+        ? null
+        : locationRecoveryAction ?? this.locationRecoveryAction,
   );
 }

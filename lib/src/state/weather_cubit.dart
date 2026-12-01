@@ -82,12 +82,54 @@ class WeatherCubit extends Cubit<WeatherState> {
     if (locationRepository == null || isClosed) return;
     emit(state.copyWith(locating: true, clearLocationError: true));
     try {
+      final access = await locationRepository.getAccessStatus();
+      if (isClosed) return;
+      if (access == LocationAccessStatus.serviceDisabled) {
+        emit(
+          state.copyWith(
+            locationError:
+                'Location services are turned off. Turn them on to get local weather.',
+            locationRecoveryAction: LocationRecoveryAction.locationSettings,
+          ),
+        );
+        return;
+      }
+      if (access == LocationAccessStatus.permanentlyDenied) {
+        emit(
+          state.copyWith(
+            locationError:
+                'Location permission is blocked. Allow it in app settings to use your current location.',
+            locationRecoveryAction: LocationRecoveryAction.appSettings,
+          ),
+        );
+        return;
+      }
+
       final city = await locationRepository.getCurrentCity(userInitiated: true);
       if (isClosed) return;
       if (city == null) {
+        final afterRequest = await locationRepository.getAccessStatus();
+        if (isClosed) return;
+        final message = switch (afterRequest) {
+          LocationAccessStatus.serviceDisabled =>
+            'Location services are turned off. Turn them on to get local weather.',
+          LocationAccessStatus.permanentlyDenied =>
+            'Location permission is blocked. Allow it in app settings to use your current location.',
+          LocationAccessStatus.denied =>
+            'Location permission was not granted. Try again whenever you are ready.',
+          LocationAccessStatus.granted =>
+            'Could not determine your location. Please try again.',
+        };
         emit(
           state.copyWith(
-            locationError: 'Location is unavailable. Check permission and location services.',
+            locationError: message,
+            locationRecoveryAction: switch (afterRequest) {
+              LocationAccessStatus.serviceDisabled =>
+                LocationRecoveryAction.locationSettings,
+              LocationAccessStatus.permanentlyDenied =>
+                LocationRecoveryAction.appSettings,
+              _ => LocationRecoveryAction.retry,
+            },
           ),
         );
         return;
@@ -106,11 +148,64 @@ class WeatherCubit extends Cubit<WeatherState> {
         emit(
           state.copyWith(
             locationError: 'Could not get your location. Check your permission and try again.',
+            locationRecoveryAction: LocationRecoveryAction.retry,
           ),
         );
       }
     } finally {
       if (!isClosed) emit(state.copyWith(locating: false));
+    }
+  }
+
+  Future<void> openAppSettings() async {
+    final repository = _currentLocationRepository;
+    if (repository == null || isClosed) return;
+    try {
+      final opened = await repository.openAppSettings();
+      if (!opened && !isClosed) {
+        emit(
+          state.copyWith(
+            locationError:
+                'Could not open app settings. You can still search for a city.',
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      _logFailure('open app settings', error, stackTrace);
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            locationError:
+                'Could not open app settings. You can still search for a city.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> openLocationSettings() async {
+    final repository = _currentLocationRepository;
+    if (repository == null || isClosed) return;
+    try {
+      final opened = await repository.openLocationSettings();
+      if (!opened && !isClosed) {
+        emit(
+          state.copyWith(
+            locationError:
+                'Could not open location settings. You can still search for a city.',
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      _logFailure('open location settings', error, stackTrace);
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            locationError:
+                'Could not open location settings. You can still search for a city.',
+          ),
+        );
+      }
     }
   }
 

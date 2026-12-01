@@ -21,7 +21,7 @@ void main() async {
     CityPreferencesDataSource(preferences),
   );
   final currentLocationRepository = CurrentLocationRepositoryImpl(
-    DeviceLocationDataSource(preferences),
+    const DeviceLocationDataSource(),
   );
   runApp(
     ClimaApp(
