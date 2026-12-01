@@ -4,13 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/models/weather.dart';
 import '../../state/weather_cubit.dart';
+import '../theme/clima_design.dart';
 import '../widgets/city_search_sheet.dart';
 import '../widgets/saved_cities_widget.dart';
+import '../widgets/status_panel.dart';
 
-const _ink = Color(0xFF152343);
-const _muted = Color(0xFF5E6B80);
-const _blue = Color(0xFF365FC9);
-const _canvas = Color(0xFFF4F7FC);
+const _ink = ClimaColors.ink;
+const _muted = ClimaColors.muted;
+const _blue = ClimaColors.primary;
 
 class ClimaApp extends StatefulWidget {
   const ClimaApp({super.key, required this.cubit, this.onDispose});
@@ -34,20 +35,7 @@ class _ClimaAppState extends State<ClimaApp> {
     child: MaterialApp(
       title: 'Clima',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: _canvas,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: _blue,
-          brightness: Brightness.light,
-        ),
-        fontFamily: 'Roboto',
-        appBarTheme: const AppBarTheme(
-          backgroundColor: _canvas,
-          foregroundColor: _ink,
-          elevation: 0,
-        ),
-      ),
+      theme: buildClimaTheme(),
       home: const WeatherHome(),
     ),
   );
@@ -78,7 +66,7 @@ class _WeatherHomeState extends State<WeatherHome> {
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFEAF0FF),
+        indicatorColor: ClimaColors.paleBlue,
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
         destinations: const [
@@ -111,7 +99,14 @@ class _WeatherHomeState extends State<WeatherHome> {
             if (c.loading && c.weather == null)
               const SizedBox(
                 height: 440,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(
+                  child: StatusPanel(
+                    icon: Icons.cloud_download_outlined,
+                    title: 'Loading weather',
+                    message: 'Getting the latest forecast for your city.',
+                    loading: true,
+                  ),
+                ),
               ),
             if (c.error != null && c.weather == null)
               _errorCard(c.error!, c.refresh),
@@ -123,8 +118,8 @@ class _WeatherHomeState extends State<WeatherHome> {
               _forecast(snapshot.forecast),
               const SizedBox(height: 23),
               _sectionTitle(
-                'TodayÃ¢â‚¬â„¢s highlights',
-                'Local time Ã‚Â· ${_time(snapshot.updatedAt)}',
+                'Today\u2019s highlights',
+                'Local time \u00B7 ${_time(snapshot.updatedAt)}',
               ),
               const SizedBox(height: 12),
               _highlights(snapshot),
@@ -201,13 +196,15 @@ class _WeatherHomeState extends State<WeatherHome> {
         tooltip: 'Use my location',
       ),
       IconButton.filledTonal(
-        onPressed: c.weather == null
-            ? null
-            : () => c.toggleFavorite(c.selectedCity),
-        icon: Icon(
-          c.isFavorite(c.selectedCity)
-              ? Icons.bookmark_rounded
-              : Icons.bookmark_add_outlined,
+        onPressed: c.weather == null ? null : _toggleSelectedFavorite,
+        icon: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: Icon(
+            key: ValueKey(c.isFavorite(c.selectedCity)),
+            c.isFavorite(c.selectedCity)
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_add_outlined,
+          ),
         ),
         style: IconButton.styleFrom(
           backgroundColor: Colors.white,
@@ -283,7 +280,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${w.temperature.round()}Â°',
+                      '${w.temperature.round()}\u00B0',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 76,
@@ -353,10 +350,10 @@ class _WeatherHomeState extends State<WeatherHome> {
           width: 73,
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: index == 0 ? const Color(0xFFEAF0FF) : Colors.white,
+            color: index == 0 ? ClimaColors.paleBlue : Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: index == 0
-                ? Border.all(color: const Color(0xFFD6E1FF))
+                ? Border.all(color: ClimaColors.paleBlueBorder)
                 : null,
           ),
           child: Column(
@@ -377,7 +374,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                 ),
               ),
               Text(
-                '${day.max.round()}Â°  ${day.min.round()}Â°',
+                '${day.max.round()}\u00B0  ${day.min.round()}\u00B0',
                 style: const TextStyle(
                   color: _ink,
                   fontSize: 11,
@@ -453,34 +450,14 @@ class _WeatherHomeState extends State<WeatherHome> {
         ),
       );
 
-  Widget _errorCard(String message, Future<void> Function() retry) => Container(
-    margin: const EdgeInsets.only(top: 35),
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      children: [
-        const Icon(Icons.cloud_off_rounded, color: _blue, size: 38),
-        const SizedBox(height: 10),
-        const Text(
-          'Couldnâ€™t load the forecast',
-          style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: _muted, fontSize: 12),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: retry,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Try again'),
-        ),
-      ],
+  Widget _errorCard(String message, Future<void> Function() retry) => Padding(
+    padding: const EdgeInsets.only(top: ClimaSpacing.xlarge),
+    child: StatusPanel(
+      icon: Icons.cloud_off_rounded,
+      title: 'Could not load the forecast',
+      message: message,
+      actionLabel: 'Try again',
+      onAction: retry,
     ),
   );
 
@@ -492,7 +469,7 @@ class _WeatherHomeState extends State<WeatherHome> {
     margin: const EdgeInsets.only(top: 12),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF4DE),
+      color: ClimaColors.warning,
       borderRadius: BorderRadius.circular(14),
     ),
     child: Row(
@@ -506,7 +483,7 @@ class _WeatherHomeState extends State<WeatherHome> {
         Expanded(
           child: Text(
             message,
-            style: const TextStyle(color: Color(0xFF78510F), fontSize: 11),
+            style: TextStyle(color: ClimaColors.warningInk, fontSize: 11),
           ),
         ),
         IconButton(
@@ -519,7 +496,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.refresh_rounded),
-          color: const Color(0xFF78510F),
+          color: ClimaColors.warningInk,
           visualDensity: VisualDensity.compact,
         ),
       ],
@@ -533,6 +510,25 @@ class _WeatherHomeState extends State<WeatherHome> {
       backgroundColor: Colors.transparent,
       builder: (_) => const CitySearchSheet(),
     );
+  }
+
+  void _toggleSelectedFavorite() {
+    final wasFavorite = c.isFavorite(c.selectedCity);
+    final city = c.selectedCity;
+    c.toggleFavorite(city);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            wasFavorite ? '${city.name} removed' : '${city.name} saved',
+          ),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => c.toggleFavorite(city),
+          ),
+        ),
+      );
   }
 
   bool _locationRationaleAccepted = false;

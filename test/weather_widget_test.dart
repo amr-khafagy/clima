@@ -102,6 +102,24 @@ void main() {
       expect(find.text('Clear sky'), findsOneWidget);
     });
 
+    testWidgets('saving a city confirms the action and supports undo', (
+      tester,
+    ) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      await cubit.refresh();
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      await tester.tap(find.byTooltip('Save city'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cairo saved'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+      expect(cubit.isFavorite(cubit.selectedCity), isTrue);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(cubit.isFavorite(cubit.selectedCity), isFalse);
+    });
+
     testWidgets('search interaction returns and selects a city', (
       tester,
     ) async {
@@ -195,6 +213,34 @@ void main() {
         find.text('Search for a place and tap the bookmark icon.'),
         findsOneWidget,
       );
+      expect(find.text('Search cities'), findsOneWidget);
+      await tester.tap(find.text('Search cities'));
+      await tester.pumpAndSettle();
+      expect(find.text('Find a city'), findsOneWidget);
+    });
+
+    testWidgets('search shows an empty state with a retry action', (
+      tester,
+    ) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+      await tester.tap(find.byTooltip('Search city'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Find a place'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Atlantis');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('No matching cities'), findsOneWidget);
+      expect(
+        find.text('No cities found. Try another spelling.'),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(weatherRepository.searchQueries, ['Atlantis', 'Atlantis']);
     });
 
     testWidgets('explains location use before requesting permission', (

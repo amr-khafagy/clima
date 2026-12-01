@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../state/weather_cubit.dart';
+import '../theme/clima_design.dart';
+import 'status_panel.dart';
 
-const _ink = Color(0xFF152343);
-const _muted = Color(0xFF5E6B80);
-const _blue = Color(0xFF365FC9);
-const _canvas = Color(0xFFF4F7FC);
+const _ink = ClimaColors.ink;
+const _muted = ClimaColors.muted;
+const _blue = ClimaColors.primary;
+const _canvas = ClimaColors.canvas;
 
 class CitySearchSheet extends StatefulWidget {
   const CitySearchSheet({super.key});
@@ -36,6 +38,49 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
     _cubit.cancelSearch();
     _field.dispose();
     super.dispose();
+  }
+
+  Widget _searchFeedback(BuildContext context) {
+    if (!c.searching &&
+        c.searchError == null &&
+        MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return const Center(
+        child: Text('Type a city name.', style: ClimaTextStyles.secondary),
+      );
+    }
+    if (c.searching) {
+      return const Center(
+        child: StatusPanel(
+          icon: Icons.search_rounded,
+          title: 'Searching cities',
+          message: 'Looking for matching places…',
+          loading: true,
+          compact: true,
+        ),
+      );
+    }
+    if (c.searchError != null) {
+      final noMatches =
+          c.searchError == 'No cities found. Try another spelling.';
+      return Center(
+        child: StatusPanel(
+          icon: noMatches ? Icons.search_off_rounded : Icons.cloud_off_rounded,
+          title: noMatches ? 'No matching cities' : 'Search failed',
+          message: c.searchError!,
+          actionLabel: 'Try again',
+          onAction: () => c.search(_field.text),
+          compact: true,
+        ),
+      );
+    }
+    return const Center(
+      child: StatusPanel(
+        icon: Icons.travel_explore_rounded,
+        title: 'Find a place',
+        message: 'Search by city name to see its weather.',
+        compact: true,
+      ),
+    );
   }
 
   @override
@@ -106,7 +151,7 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                 },
                 decoration: InputDecoration(
                   labelText: 'Search city',
-                  hintText: 'Try Tokyo, London, CairoÃ¢â‚¬Â¦',
+                  hintText: 'Try Tokyo, London, Cairo\u2026',
                   prefixIcon: const Icon(Icons.search_rounded, color: _muted),
                   suffixIcon: c.searching
                       ? const Padding(
@@ -118,88 +163,77 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                           ),
                         )
                       : null,
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
                 ),
               ),
               const SizedBox(height: 12),
-              if (c.searchError != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  child: Center(
-                    child: Text(
-                      c.searchError!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: _muted),
-                    ),
-                  ),
-                ),
               Expanded(
-                child: ListView.separated(
-                  itemCount: c.searchResults.length,
-                  separatorBuilder: (_, __) =>
-                      const Divider(height: 1, indent: 56),
-                  itemBuilder: (context, index) {
-                    final city = c.searchResults[index];
-                    return Material(
-                      color: Colors.transparent,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 3,
-                        ),
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAF0FF),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: const ExcludeSemantics(
-                            child: Icon(
-                              Icons.location_on_outlined,
-                              color: _blue,
-                              size: 20,
+                child: c.searchResults.isEmpty
+                    ? _searchFeedback(context)
+                    : ListView.separated(
+                        itemCount: c.searchResults.length,
+                        separatorBuilder: (_, __) =>
+                            const Divider(height: 1, indent: 56),
+                        itemBuilder: (context, index) {
+                          final city = c.searchResults[index];
+                          return Material(
+                            color: Colors.transparent,
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 3,
+                              ),
+                              leading: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: ClimaColors.paleBlue,
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
+                                child: const ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.location_on_outlined,
+                                    color: _blue,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                city.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _ink,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              subtitle: Text(
+                                [city.admin1, city.country]
+                                    .where(
+                                      (value) =>
+                                          value != null && value.isNotEmpty,
+                                    )
+                                    .join(', '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _muted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 14,
+                                color: _muted,
+                              ),
+                              onTap: () async {
+                                Navigator.pop(context);
+                                await c.selectCity(city);
+                              },
                             ),
-                          ),
-                        ),
-                        title: Text(
-                          city.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _ink,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        subtitle: Text(
-                          [city.admin1, city.country]
-                              .where(
-                                (value) => value != null && value.isNotEmpty,
-                              )
-                              .join(', '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: _muted, fontSize: 11),
-                        ),
-                        trailing: const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 14,
-                          color: _muted,
-                        ),
-                        onTap: () async {
-                          Navigator.pop(context);
-                          await c.selectCity(city);
+                          );
                         },
                       ),
-                    );
-                  },
-                ),
               ),
             ],
           ),

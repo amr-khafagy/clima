@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/weather.dart';
 import '../../state/weather_cubit.dart';
+import '../theme/clima_design.dart';
+import 'status_panel.dart';
 
-const _ink = Color(0xFF152343);
-const _muted = Color(0xFF5E6B80);
-const _blue = Color(0xFF365FC9);
+const _ink = ClimaColors.ink;
+const _muted = ClimaColors.muted;
+const _blue = ClimaColors.primary;
 
 class SavedCitiesWidget extends StatelessWidget {
   const SavedCitiesWidget({
@@ -17,6 +20,21 @@ class SavedCitiesWidget extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onCitySelected;
   WeatherCubit get c => cubit;
+
+  void _removeFavorite(BuildContext context, City city) {
+    c.toggleFavorite(city);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${city.name} removed'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => c.toggleFavorite(city),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) => Center(
@@ -69,40 +87,18 @@ class SavedCitiesWidget extends StatelessWidget {
                         minHeight: constraints.maxHeight,
                       ),
                       child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 78,
-                              height: 78,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFEAF0FF),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const ExcludeSemantics(
-                                child: Icon(
-                                  Icons.bookmark_add_outlined,
-                                  color: _blue,
-                                  size: 32,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            const Text(
-                              'No saved cities yet',
-                              style: TextStyle(
-                                color: _ink,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            const Text(
-                              'Search for a place and tap the bookmark icon.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: _muted, fontSize: 12),
-                            ),
-                          ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: ClimaSpacing.large,
+                          ),
+                          child: StatusPanel(
+                            icon: Icons.bookmark_add_outlined,
+                            title: 'No saved cities yet',
+                            message:
+                                'Search for a place and tap the bookmark icon.',
+                            actionLabel: 'Search cities',
+                            onAction: onSearch,
+                          ),
                         ),
                       ),
                     ),
@@ -136,7 +132,7 @@ class SavedCitiesWidget extends StatelessWidget {
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEAF0FF),
+                                  color: ClimaColors.paleBlue,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: const Icon(
@@ -181,7 +177,7 @@ class SavedCitiesWidget extends StatelessWidget {
                                   ),
                                 ),
                               IconButton(
-                                onPressed: () => c.toggleFavorite(city),
+                                onPressed: () => _removeFavorite(context, city),
                                 icon: const Icon(
                                   Icons.close_rounded,
                                   color: _muted,
