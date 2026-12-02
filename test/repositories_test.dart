@@ -41,6 +41,7 @@ void main() {
         code: 1,
         updatedAt: DateTime.utc(2026, 11, 30),
         forecast: [],
+        hourlyForecast: [],
       );
 
       final result = await repository.getWeather(cairo);
@@ -76,6 +77,14 @@ void main() {
               precipitation: 10,
             ),
           ],
+          hourlyForecast: [
+            HourlyForecastModel(
+              time: DateTime.utc(2026, 11, 30, 13),
+              temperature: 24,
+              code: 2,
+              precipitationProbability: 15,
+            ),
+          ],
         );
         final fresh = await cachedRepository.getWeather(_cairo);
         expect(fresh.isStale, isFalse);
@@ -88,6 +97,8 @@ void main() {
         expect(offline.isStale, isTrue);
         expect(offline.temperature, 25);
         expect(offline.forecast, hasLength(1));
+        expect(offline.hourlyForecast, hasLength(1));
+        expect(offline.hourlyForecast.single.temperature, 24);
       },
     );
 

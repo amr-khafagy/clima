@@ -26,6 +26,10 @@ void main() {
       expect(result.forecast.first.max, 27);
       expect(result.forecast.first.min, 18);
       expect(result.forecast.last.precipitation, 35);
+      expect(result.hourlyForecast, hasLength(3));
+      expect(result.hourlyForecast.first.time, DateTime(2026, 11, 30, 12));
+      expect(result.hourlyForecast.first.temperature, 24.5);
+      expect(result.hourlyForecast.last.precipitationProbability, 30);
     });
 
     test('parses a successful city search response', () async {
@@ -123,6 +127,21 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('rejects missing or mismatched hourly forecast arrays', () async {
+      dio = _dioReturning({
+        ..._validWeatherResponse,
+        'hourly': {
+          'time': ['2026-11-30T12:00', '2026-11-30T13:00'],
+          'temperature_2m': [24.5],
+          'weather_code': [1, 2],
+          'precipitation_probability': [0, 10],
+        },
+      });
+      dataSource = WeatherRemoteDataSource(dio: dio);
+
+      await expectLater(dataSource.getWeather(_cairo), throwsFormatException);
+    });
   });
 }
 
@@ -160,5 +179,11 @@ final _validWeatherResponse = <String, Object?>{
     'temperature_2m_max': [27.0, 23.5],
     'temperature_2m_min': [18.0, 16.5],
     'precipitation_probability_max': [0, 35],
+  },
+  'hourly': {
+    'time': ['2026-11-30T12:00', '2026-11-30T13:00', '2026-11-30T14:00'],
+    'temperature_2m': [24.5, 25.0, 24.0],
+    'weather_code': [1, 2, 61],
+    'precipitation_probability': [0, 10, 30],
   },
 };

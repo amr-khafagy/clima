@@ -10,6 +10,7 @@ class WeatherResponseModel {
     required this.code,
     required this.updatedAt,
     required this.forecast,
+    required this.hourlyForecast,
   });
 
   final double temperature;
@@ -19,6 +20,7 @@ class WeatherResponseModel {
   final int code;
   final DateTime updatedAt;
   final List<ForecastDayModel> forecast;
+  final List<HourlyForecastModel> hourlyForecast;
 
   factory WeatherResponseModel.fromJson(Object? json) {
     final body = _readObject(json, 'weather response');
@@ -32,6 +34,27 @@ class WeatherResponseModel {
       daily['precipitation_probability_max'],
       'precipitation probabilities',
     );
+    final hourly = _readObject(body['hourly'], 'hourly forecast');
+    final hourlyTimes = _readList(hourly['time'], 'hourly forecast times');
+    final hourlyTemperatures = _readList(
+      hourly['temperature_2m'],
+      'hourly temperatures',
+    );
+    final hourlyCodes = _readList(
+      hourly['weather_code'],
+      'hourly weather codes',
+    );
+    final hourlyPrecipitation = _readList(
+      hourly['precipitation_probability'],
+      'hourly precipitation probabilities',
+    );
+    if (hourlyTimes.isEmpty ||
+        hourlyTimes.length > 48 ||
+        hourlyTemperatures.length != hourlyTimes.length ||
+        hourlyCodes.length != hourlyTimes.length ||
+        hourlyPrecipitation.length != hourlyTimes.length) {
+      _invalid('hourly forecast arrays');
+    }
     if (dates.isEmpty ||
         dates.length > 7 ||
         codes.length != dates.length ||
@@ -86,6 +109,29 @@ class WeatherResponseModel {
           ),
         );
       }, growable: false),
+      hourlyForecast: List<HourlyForecastModel>.generate(
+        hourlyTimes.length,
+        (index) => HourlyForecastModel(
+          time: _readDateTime(hourlyTimes[index], 'hourly forecast time'),
+          temperature: _readNumber(
+            hourlyTemperatures[index],
+            'hourly temperature',
+          ),
+          code: _readBoundedInt(
+            hourlyCodes[index],
+            'hourly weather code',
+            min: 0,
+            max: 99,
+          ),
+          precipitationProbability: _readBoundedInt(
+            hourlyPrecipitation[index],
+            'hourly precipitation probability',
+            min: 0,
+            max: 100,
+          ),
+        ),
+        growable: false,
+      ),
     );
   }
 
@@ -98,6 +144,9 @@ class WeatherResponseModel {
     code: code,
     updatedAt: updatedAt,
     forecast: forecast.map((day) => day.toDomain()).toList(growable: false),
+    hourlyForecast: hourlyForecast
+        .map((hour) => hour.toDomain())
+        .toList(growable: false),
   );
 }
 
@@ -122,6 +171,27 @@ class ForecastDayModel {
     max: max,
     min: min,
     precipitation: precipitation,
+  );
+}
+
+class HourlyForecastModel {
+  const HourlyForecastModel({
+    required this.time,
+    required this.temperature,
+    required this.code,
+    required this.precipitationProbability,
+  });
+
+  final DateTime time;
+  final double temperature;
+  final int code;
+  final int precipitationProbability;
+
+  HourlyForecast toDomain() => HourlyForecast(
+    time: time,
+    temperature: temperature,
+    code: code,
+    precipitationProbability: precipitationProbability,
   );
 }
 

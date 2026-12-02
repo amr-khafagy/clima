@@ -42,6 +42,16 @@ class WeatherCacheDataSource {
               },
             )
             .toList(growable: false),
+        'hourlyForecast': snapshot.hourlyForecast
+            .map(
+              (hour) => {
+                'time': hour.time.toIso8601String(),
+                'temperature': hour.temperature,
+                'code': hour.code,
+                'precipitationProbability': hour.precipitationProbability,
+              },
+            )
+            .toList(growable: false),
       }),
     );
   }
@@ -54,7 +64,10 @@ class WeatherCacheDataSource {
       if (json is! Map<String, dynamic>) return null;
       final rawCity = json['city'];
       final rawForecast = json['forecast'];
-      if (rawCity is! Map<String, dynamic> || rawForecast is! List) {
+      final rawHourly = json['hourlyForecast'] ?? const [];
+      if (rawCity is! Map<String, dynamic> ||
+          rawForecast is! List ||
+          rawHourly is! List) {
         return null;
       }
       final cachedCity = City(
@@ -79,6 +92,22 @@ class WeatherCacheDataSource {
           })
           .toList(growable: false);
       if (forecast.isEmpty) return null;
+      final hourlyForecast = rawHourly
+          .map((item) {
+            if (item is! Map<String, dynamic>) {
+              throw const FormatException('Invalid cached hourly item.');
+            }
+            return HourlyForecast(
+              time: DateTime.parse(_requiredString(item, 'time')),
+              temperature: _requiredDouble(item, 'temperature'),
+              code: _requiredInt(item, 'code'),
+              precipitationProbability: _requiredInt(
+                item,
+                'precipitationProbability',
+              ),
+            );
+          })
+          .toList(growable: false);
       return WeatherSnapshot(
         city: cachedCity,
         temperature: _requiredDouble(json, 'temperature'),
@@ -88,6 +117,7 @@ class WeatherCacheDataSource {
         code: _requiredInt(json, 'code'),
         updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
         forecast: forecast,
+        hourlyForecast: hourlyForecast,
         isStale: true,
       );
     } catch (_) {

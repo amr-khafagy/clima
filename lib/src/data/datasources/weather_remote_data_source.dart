@@ -56,8 +56,10 @@ class WeatherRemoteDataSource {
         'latitude': city.latitude,
         'longitude': city.longitude,
         'current': 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m',
+        'hourly': 'temperature_2m,weather_code,precipitation_probability',
         'daily': 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
         'timezone': 'auto',
+        'forecast_hours': 24,
         'forecast_days': 7,
       },
     );

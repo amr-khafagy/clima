@@ -42,6 +42,7 @@ class WeatherSnapshot {
     required this.code,
     required this.updatedAt,
     required this.forecast,
+    this.hourlyForecast = const [],
     this.isStale = false,
   });
 
@@ -53,6 +54,7 @@ class WeatherSnapshot {
   final int code;
   final DateTime updatedAt;
   final List<ForecastDay> forecast;
+  final List<HourlyForecast> hourlyForecast;
   final bool isStale;
 
   WeatherSnapshot copyWith({bool? isStale}) => WeatherSnapshot(
@@ -64,8 +66,23 @@ class WeatherSnapshot {
     code: code,
     updatedAt: updatedAt,
     forecast: forecast,
+    hourlyForecast: hourlyForecast,
     isStale: isStale ?? this.isStale,
   );
+}
+
+class HourlyForecast {
+  const HourlyForecast({
+    required this.time,
+    required this.temperature,
+    required this.code,
+    required this.precipitationProbability,
+  });
+
+  final DateTime time;
+  final double temperature;
+  final int code;
+  final int precipitationProbability;
 }
 
 class WeatherDescription {

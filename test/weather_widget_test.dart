@@ -62,6 +62,9 @@ void main() {
 
       expect(find.text('Cairo, Egypt'), findsOneWidget);
       expect(find.text('Clear sky'), findsOneWidget);
+      expect(find.text('Next 24 hours'), findsOneWidget);
+      expect(find.text('12:00'), findsOneWidget);
+      expect(find.text('10%'), findsOneWidget);
       expect(find.text('This week'), findsOneWidget);
     });
 
@@ -531,6 +534,15 @@ WeatherSnapshot _snapshot(City city, double temperature) => WeatherSnapshot(
       min: temperature - 2,
       precipitation: 0,
     ),
+  ],
+  hourlyForecast: [
+    for (var index = 0; index < 6; index++)
+      HourlyForecast(
+        time: DateTime(2026, 11, 30, 12 + index),
+        temperature: temperature + index / 2,
+        code: 0,
+        precipitationProbability: index * 10,
+      ),
   ],
 );
 
