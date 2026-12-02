@@ -4,6 +4,23 @@ A Flutter weather app for discovering a city's current conditions and 7-day fore
 
 > **Portfolio project:** demonstrates a maintainable Flutter structure, REST API integration, asynchronous state handling, and local persistence.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/3-home-24h-dark.jpg" width="170" alt="Home screen with 24-hour forecast, dark theme"><br><sub>Home, next 24 hours (dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/4-home-24h-light.jpg" width="170" alt="Home screen with 24-hour forecast, light theme"><br><sub>Home, next 24 hours (light)</sub></td>
+    <td align="center"><img src="docs/screenshots/56-location-dialog.jpg" width="170" alt="Location prompt"><br><sub>Location prompt</sub></td>
+    <td align="center"><img src="docs/screenshots/52-search-empty.jpg" width="170" alt="City search"><br><sub>City search</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/51-search-results.jpg" width="170" alt="Search results"><br><sub>Search results</sub></td>
+    <td align="center"><img src="docs/screenshots/57-search-dark.jpg" width="170" alt="City search in dark theme"><br><sub>City search (dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/54-saved-empty-dark.jpg" width="170" alt="Saved places, empty"><br><sub>Saved places, empty (dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/55-saved-cairo-dark.jpg" width="170" alt="Saved places with Cairo"><br><sub>Saved places (dark)</sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - Current temperature, feels-like temperature, humidity, and wind speed
@@ -79,9 +96,7 @@ Weather data is provided by [Open-Meteo](https://open-meteo.com/). Review the pr
 
 ## Possible next steps
 
-- Weather details by hour and richer condition descriptions
 - Accessibility review and localization
-- CI workflow for formatting, analysis, and tests
 
 ## License
 
