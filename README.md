@@ -96,7 +96,6 @@ Weather data is provided by [Open-Meteo](https://open-meteo.com/). Review the pr
 
 ## Possible next steps
 
-- Weather details by hour and richer condition descriptions
 - Accessibility review and localization
 
 ## License
