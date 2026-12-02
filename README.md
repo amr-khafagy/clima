@@ -8,8 +8,8 @@ A Flutter weather app for discovering a city's current conditions and 7-day fore
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/40-home.jpg" width="170" alt="Home screen"><br><sub>Current weather</sub></td>
-    <td align="center"><img src="docs/screenshots/50-forecast.jpg" width="170" alt="Forecast scrolled"><br><sub>7-day forecast</sub></td>
+    <td align="center"><img src="docs/screenshots/3-home-24h-dark.jpg" width="170" alt="Home screen with 24-hour forecast, dark theme"><br><sub>Home, next 24 hours (dark)</sub></td>
+    <td align="center"><img src="docs/screenshots/4-home-24h-light.jpg" width="170" alt="Home screen with 24-hour forecast, light theme"><br><sub>Home, next 24 hours (light)</sub></td>
     <td align="center"><img src="docs/screenshots/56-location-dialog.jpg" width="170" alt="Location prompt"><br><sub>Location prompt</sub></td>
     <td align="center"><img src="docs/screenshots/52-search-empty.jpg" width="170" alt="City search"><br><sub>City search</sub></td>
   </tr>
