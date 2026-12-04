@@ -121,6 +121,8 @@ class _WeatherHomeState extends State<WeatherHome> {
               if (snapshot.isStale) _staleWeatherNotice(snapshot),
               _hero(snapshot),
               const SizedBox(height: 22),
+              _temperatureUnitSelector(),
+              const SizedBox(height: 14),
               _sectionTitle('Next 24 hours', 'Temperature · rain chance'),
               const SizedBox(height: 12),
               _hourlyForecast(snapshot),
@@ -213,7 +215,7 @@ class _WeatherHomeState extends State<WeatherHome> {
           backgroundColor: colors.surface,
           foregroundColor: _blue,
         ),
-        tooltip: 'Use my location',
+        tooltip: c.locating ? 'Finding your location' : 'Use my location',
       ),
       IconButton.filledTonal(
         onPressed: c.weather == null ? null : _toggleSelectedFavorite,
@@ -300,7 +302,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${w.temperature.round()}\u00B0',
+                      _formatTemperature(w.temperature),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 76,
@@ -320,7 +322,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Feels like ${w.feelsLike.round()}°',
+                      'Feels like ${_formatTemperature(w.feelsLike)}',
                       style: const TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ],
@@ -418,7 +420,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                 ),
               ),
               Text(
-                '${day.max.round()}\u00B0  ${day.min.round()}\u00B0',
+                '${_formatTemperature(day.max)}  ${_formatTemperature(day.min)}',
                 style: TextStyle(
                   color: _ink,
                   fontSize: 11,
@@ -472,7 +474,7 @@ class _WeatherHomeState extends State<WeatherHome> {
               : colors.onSurface;
           return Semantics(
             label:
-                '${_hourLabel(hour.time)}, ${hour.temperature.round()} degrees, '
+                '${_hourLabel(hour.time)}, ${_formatTemperature(hour.temperature)}, '
                 '${hour.precipitationProbability}% chance of rain',
             child: Container(
               width: 78,
@@ -505,7 +507,7 @@ class _WeatherHomeState extends State<WeatherHome> {
                     ),
                   ),
                   Text(
-                    '${hour.temperature.round()}°',
+                    _formatTemperature(hour.temperature),
                     style: TextStyle(
                       color: foreground,
                       fontSize: 18,
@@ -555,6 +557,36 @@ class _WeatherHomeState extends State<WeatherHome> {
 
   String _hourLabel(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:00';
+
+  Widget _temperatureUnitSelector() => Row(
+    children: [
+      Expanded(
+        child: Text(
+          'Temperature unit',
+          style: TextStyle(
+            color: colors.onSurface,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+        ),
+      ),
+      SegmentedButton<TemperatureUnit>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: TemperatureUnit.celsius, label: Text('°C')),
+          ButtonSegment(value: TemperatureUnit.fahrenheit, label: Text('°F')),
+        ],
+        selected: {c.state.temperatureUnit},
+        onSelectionChanged: (selection) =>
+            c.setTemperatureUnit(selection.first),
+      ),
+    ],
+  );
+
+  String _formatTemperature(double celsius) {
+    final value = c.state.temperatureUnit.fromCelsius(celsius).round();
+    return '$value${c.state.temperatureUnit.symbol}';
+  }
 
   Widget _highlights(WeatherSnapshot w) => Row(
     children: [
@@ -722,6 +754,11 @@ class _WeatherHomeState extends State<WeatherHome> {
 
   Widget _locationErrorCard() {
     final action = c.state.locationRecoveryAction;
+    final heading = switch (action) {
+      LocationRecoveryAction.appSettings => 'Allow location access',
+      LocationRecoveryAction.locationSettings => 'Turn on Location services',
+      LocationRecoveryAction.retry || null => 'Location unavailable',
+    };
     final actionLabel = switch (action) {
       LocationRecoveryAction.appSettings => 'Open app settings',
       LocationRecoveryAction.locationSettings => 'Location settings',
@@ -741,12 +778,33 @@ class _WeatherHomeState extends State<WeatherHome> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.location_off_outlined, color: _ink, size: 20),
+              Icon(
+                Icons.location_off_outlined,
+                color: colors.onTertiaryContainer,
+                size: 20,
+              ),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
-                  c.locationError!,
-                  style: TextStyle(color: _ink, fontSize: 13),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      heading,
+                      style: TextStyle(
+                        color: colors.onTertiaryContainer,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      c.locationError!,
+                      style: TextStyle(
+                        color: colors.onTertiaryContainer,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -769,6 +827,11 @@ class _WeatherHomeState extends State<WeatherHome> {
                   icon: const Icon(Icons.settings_outlined),
                   label: Text(actionLabel),
                 ),
+              TextButton.icon(
+                onPressed: () => _openSearch(context),
+                icon: const Icon(Icons.search_rounded),
+                label: const Text('Search a city'),
+              ),
             ],
           ),
         ],

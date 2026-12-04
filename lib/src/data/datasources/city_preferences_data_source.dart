@@ -10,11 +10,18 @@ class CityPreferencesDataSource {
   static const _favoritesKey = 'clima.favorite_cities';
   static const _selectedKey = 'clima.selected_city';
   static const _themeModeKey = 'clima.theme_mode';
+  static const _temperatureUnitKey = 'clima.temperature_unit';
 
   Future<String?> getThemeMode() async => _preferences.getString(_themeModeKey);
 
   Future<void> saveThemeMode(String themeMode) async =>
       _preferences.setString(_themeModeKey, themeMode);
+
+  Future<String?> getTemperatureUnit() async =>
+      _preferences.getString(_temperatureUnitKey);
+
+  Future<void> saveTemperatureUnit(String unit) async =>
+      _preferences.setString(_temperatureUnitKey, unit);
 
   Future<CityPreferencesModel?> getSelectedCity() async {
     final value = _preferences.getString(_selectedKey);

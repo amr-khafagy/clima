@@ -47,4 +47,20 @@ class CityPreferencesRepositoryImpl implements CityPreferencesRepository {
       DataFailureMapper.guarded(
         () => _dataSource.saveThemeMode(themeMode.name),
       );
+
+  @override
+  Future<TemperatureUnit> getTemperatureUnit() =>
+      DataFailureMapper.guarded(() async {
+        final value = await _dataSource.getTemperatureUnit();
+        return switch (value) {
+          'fahrenheit' => TemperatureUnit.fahrenheit,
+          _ => TemperatureUnit.celsius,
+        };
+      });
+
+  @override
+  Future<void> saveTemperatureUnit(TemperatureUnit unit) =>
+      DataFailureMapper.guarded(
+        () => _dataSource.saveTemperatureUnit(unit.name),
+      );
 }

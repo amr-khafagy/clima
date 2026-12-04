@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:clima/src/state/weather_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../domain/models/weather.dart';
+import '../domain/models/app_failure.dart';
 import '../domain/repositories/city_preferences_repository.dart';
 import '../domain/repositories/current_location_repository.dart';
 import '../domain/repositories/weather_repository.dart';
@@ -44,6 +47,8 @@ class WeatherCubit extends Cubit<WeatherState> {
     try {
       final themeMode = await _preferencesRepository.getThemeMode();
       if (isClosed) return;
+      final temperatureUnit = await _preferencesRepository.getTemperatureUnit();
+      if (isClosed) return;
       final selected = await _preferencesRepository.getSelectedCity();
       if (isClosed) return;
       final favorites = await _preferencesRepository.getFavoriteCities();
@@ -64,6 +69,7 @@ class WeatherCubit extends Cubit<WeatherState> {
           selectedCity: initialCity,
           favorites: favorites,
           themeMode: themeMode,
+          temperatureUnit: temperatureUnit,
         ),
       );
       await refresh();
@@ -92,6 +98,16 @@ class WeatherCubit extends Cubit<WeatherState> {
       _logFailure('save theme preference', error, stackTrace);
       // Keep the selected theme for this session; the next launch uses the
       // last preference successfully persisted.
+    }
+  }
+
+  Future<void> setTemperatureUnit(TemperatureUnit unit) async {
+    if (isClosed || unit == state.temperatureUnit) return;
+    emit(state.copyWith(temperatureUnit: unit));
+    try {
+      await _preferencesRepository.saveTemperatureUnit(unit);
+    } catch (error, stackTrace) {
+      _logFailure('save temperature unit', error, stackTrace);
     }
   }
 
@@ -157,14 +173,43 @@ class WeatherCubit extends Cubit<WeatherState> {
       await refresh();
     } catch (error, stackTrace) {
       _logFailure('current location lookup', error, stackTrace);
-      if (!isClosed) {
-        emit(
-          state.copyWith(
-            locationError: 'Could not get your location. Check your permission and try again.',
-            locationRecoveryAction: LocationRecoveryAction.retry,
-          ),
+      if (isClosed) return;
+      LocationAccessStatus? currentAccess;
+      try {
+        currentAccess = await locationRepository.getAccessStatus();
+      } catch (statusError, statusStackTrace) {
+        _logFailure(
+          'check location access after failure',
+          statusError,
+          statusStackTrace,
         );
       }
+      if (isClosed) return;
+      final message = switch (currentAccess) {
+        LocationAccessStatus.serviceDisabled =>
+          'Location services are off. Turn them on, then try again.',
+        LocationAccessStatus.permanentlyDenied => 'Location access is blocked. Allow it in app settings, then try again.',
+        LocationAccessStatus.denied => 'Location permission was not granted. You can try again or search for a city.',
+        LocationAccessStatus.granted => switch (error) {
+          AppFailure(kind: AppFailureKind.timeout) => 'Finding your location took too long. Move somewhere with a clearer signal and try again.',
+          TimeoutException() => 'Finding your location took too long. Move somewhere with a clearer signal and try again.',
+          AppFailure(kind: AppFailureKind.locationUnavailable) => 'Your device could not determine your location. Check that Location is on and try again.',
+          _ => 'We could not determine your location. Try again or search for a city.',
+        },
+        null => 'We could not check your location access. Try again or search for a city.',
+      };
+      emit(
+        state.copyWith(
+          locationError: message,
+          locationRecoveryAction: switch (currentAccess) {
+            LocationAccessStatus.serviceDisabled =>
+              LocationRecoveryAction.locationSettings,
+            LocationAccessStatus.permanentlyDenied =>
+              LocationRecoveryAction.appSettings,
+            _ => LocationRecoveryAction.retry,
+          },
+        ),
+      );
     } finally {
       if (!isClosed) emit(state.copyWith(locating: false));
     }

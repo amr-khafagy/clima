@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:clima/src/domain/models/weather.dart';
+import 'package:clima/src/domain/models/app_failure.dart';
 import 'package:clima/src/domain/repositories/city_preferences_repository.dart';
 import 'package:clima/src/domain/repositories/current_location_repository.dart';
 import 'package:clima/src/domain/repositories/weather_repository.dart';
@@ -65,6 +66,11 @@ void main() {
       expect(find.text('Next 24 hours'), findsOneWidget);
       expect(find.text('12:00'), findsOneWidget);
       expect(find.text('10%'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('This week'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('This week'), findsOneWidget);
     });
 
@@ -82,6 +88,26 @@ void main() {
       expect(find.textContaining('may be outdated'), findsOneWidget);
       expect(find.text('Clear sky'), findsOneWidget);
     });
+
+    testWidgets(
+      'switches all temperatures to Fahrenheit and saves the choice',
+      (tester) async {
+        addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+        await cubit.refresh();
+        await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+        await tester.tap(find.text('°F'));
+        await tester.pumpAndSettle();
+
+        expect(cubit.state.temperatureUnit, TemperatureUnit.fahrenheit);
+        expect(
+          preferencesRepository.temperatureUnit,
+          TemperatureUnit.fahrenheit,
+        );
+        expect(find.text('75°F'), findsAtLeastNWidgets(1));
+        expect(find.text('77°F'), findsOneWidget);
+      },
+    );
 
     testWidgets('shows a friendly error and retry button after failure', (
       tester,
@@ -308,6 +334,24 @@ void main() {
       expect(locationRepository.appSettingsRequests, 1);
     });
 
+    testWidgets('temporary permission denial allows retry or city search', (
+      tester,
+    ) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      locationRepository.accessStatus = LocationAccessStatus.denied;
+      await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+      await tester.tap(find.byTooltip('Use my location'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Location unavailable'), findsOneWidget);
+      expect(find.textContaining('permission was not granted'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Search a city'), findsOneWidget);
+    });
+
     testWidgets('disabled location services offer system settings', (
       tester,
     ) async {
@@ -325,6 +369,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(locationRepository.locationSettingsRequests, 1);
     });
+
+    testWidgets(
+      'location timeout explains the problem and offers alternatives',
+      (tester) async {
+        addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+        locationRepository.currentLocationFailure = const AppFailure(
+          AppFailureKind.timeout,
+        );
+        await tester.pumpWidget(ClimaApp(cubit: cubit));
+
+        await tester.tap(find.byTooltip('Use my location'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Location unavailable'), findsOneWidget);
+        expect(find.textContaining('took too long'), findsOneWidget);
+        expect(find.text('Try again'), findsOneWidget);
+        expect(find.text('Search a city'), findsOneWidget);
+        expect(find.textContaining('AppFailure'), findsNothing);
+      },
+    );
 
     testWidgets('icon actions expose descriptive screen reader labels', (
       tester,
@@ -564,12 +630,20 @@ class _WeatherRepository implements WeatherRepository {
 
 class _PreferencesRepository implements CityPreferencesRepository {
   AppThemeMode themeMode = AppThemeMode.light;
+  TemperatureUnit temperatureUnit = TemperatureUnit.celsius;
 
   @override
   Future<AppThemeMode> getThemeMode() async => themeMode;
 
   @override
   Future<void> saveThemeMode(AppThemeMode value) async => themeMode = value;
+
+  @override
+  Future<TemperatureUnit> getTemperatureUnit() async => temperatureUnit;
+
+  @override
+  Future<void> saveTemperatureUnit(TemperatureUnit value) async =>
+      temperatureUnit = value;
 
   @override
   Future<List<City>> getFavoriteCities() async => const [];
@@ -589,6 +663,7 @@ class _LocationRepository implements CurrentLocationRepository {
   int currentLocationRequests = 0;
   int appSettingsRequests = 0;
   int locationSettingsRequests = 0;
+  Object? currentLocationFailure;
 
   @override
   Future<LocationAccessStatus> getAccessStatus() async => accessStatus;
@@ -596,6 +671,8 @@ class _LocationRepository implements CurrentLocationRepository {
   @override
   Future<City?> getCurrentCity({bool userInitiated = false}) async {
     currentLocationRequests++;
+    final failure = currentLocationFailure;
+    if (failure != null) throw failure;
     return accessStatus == LocationAccessStatus.granted
         ? const City(
             name: 'My location',

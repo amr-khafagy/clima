@@ -71,6 +71,18 @@ void main() {
       expect(await repository.getThemeMode(), AppThemeMode.light);
     });
 
+    test('restores the Fahrenheit preference after restart', () async {
+      expect(await repository.getTemperatureUnit(), TemperatureUnit.celsius);
+      await repository.saveTemperatureUnit(TemperatureUnit.fahrenheit);
+      final restartedRepository = CityPreferencesRepositoryImpl(
+        CityPreferencesDataSource(preferences),
+      );
+      expect(
+        await restartedRepository.getTemperatureUnit(),
+        TemperatureUnit.fahrenheit,
+      );
+    });
+
     test(
       'ignores malformed saved city data without losing valid favorites',
       () async {

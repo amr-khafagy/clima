@@ -23,6 +23,7 @@ class WeatherState {
     this.locationError,
     this.locationRecoveryAction,
     this.themeMode = AppThemeMode.light,
+    this.temperatureUnit = TemperatureUnit.celsius,
   });
 
   final City selectedCity;
@@ -37,6 +38,7 @@ class WeatherState {
   final String? locationError;
   final LocationRecoveryAction? locationRecoveryAction;
   final AppThemeMode themeMode;
+  final TemperatureUnit temperatureUnit;
 
   WeatherState copyWith({
     City? selectedCity,
@@ -55,6 +57,7 @@ class WeatherState {
     bool clearLocationError = false,
     LocationRecoveryAction? locationRecoveryAction,
     AppThemeMode? themeMode,
+    TemperatureUnit? temperatureUnit,
   }) => WeatherState(
     selectedCity: selectedCity ?? this.selectedCity,
     weather: clearWeather ? null : weather ?? this.weather,
@@ -72,5 +75,6 @@ class WeatherState {
         ? null
         : locationRecoveryAction ?? this.locationRecoveryAction,
     themeMode: themeMode ?? this.themeMode,
+    temperatureUnit: temperatureUnit ?? this.temperatureUnit,
   );
 }
