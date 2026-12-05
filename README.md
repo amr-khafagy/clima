@@ -1,8 +1,14 @@
 # Clima
 
+[![CI](https://github.com/amr-khafagy/clima/actions/workflows/ci.yml/badge.svg)](https://github.com/amr-khafagy/clima/actions/workflows/ci.yml)
+
 Clima is a Flutter weather app for checking current conditions and forecasts by city. Search for places around the world, save favorite cities, and keep using the latest saved forecast when the network is unavailable.
 
 This project demonstrates a layered Flutter architecture, API integration with Dio, resilient asynchronous state handling, local persistence, and automated unit and widget tests.
+
+## Download
+
+[Download the Android APK (v1.0.0)](https://github.com/amr-khafagy/clima/releases/latest/download/clima-v1.0.0.apk) - arm64 release build signed with the debug key, so allow installs from unknown sources. Not on Google Play.
 
 ## Screenshots
 
@@ -104,9 +110,10 @@ The `test/` directory covers Cubit state transitions and request races, use case
 
 ## Android release build
 
-The current app version is **1.0.0 (build 1)**, defined as `1.0.0+1` in
-`pubspec.yaml`. A local Release APK has been built, signature-verified, and
-launched on an Android emulator.
+The current app version is **1.0.0**, defined as `1.0.0+1` in `pubspec.yaml`.
+The published APK is the arm64-v8a split build, so it reports versionCode
+**2001**: `flutter build apk --release --split-per-abi` adds an ABI suffix to
+the version code.
 
 Build or regenerate the APK with:
 
