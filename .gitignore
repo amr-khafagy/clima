@@ -33,6 +33,21 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local environment and signing secrets
+.env
+.env.*
+!.env.example
+/android/key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+
 # Symbolication related
 app.*.symbols
 

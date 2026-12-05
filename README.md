@@ -104,17 +104,34 @@ The `test/` directory covers Cubit state transitions and request races, use case
 
 ## Android release build
 
-Build a local Android release APK with:
+The current app version is **1.0.0 (build 1)**, defined as `1.0.0+1` in
+`pubspec.yaml`. A local Release APK has been built, signature-verified, and
+launched on an Android emulator.
+
+Build or regenerate the APK with:
 
 ```sh
 flutter build apk --release
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. The checked-in Android Gradle configuration currently uses the debug signing key so a release build can be installed locally. Configure a private release keystore and signing properties before distributing the app; do not commit signing credentials.
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Open
+that file from the project directory to install or copy the local artifact.
+The `build/` directory is ignored by Git, so the APK is not automatically
+included in a repository clone or GitHub page; regenerate it with the command
+above when needed.
+
+The checked-in Android Gradle configuration currently signs this APK with the
+debug key. It is suitable for local Release-mode testing, but not for store
+distribution. Configure a private release keystore and signing properties
+before publishing; never commit signing credentials.
 
 ## API and attribution
 
 Weather and city data are provided by [Open-Meteo](https://open-meteo.com/). Review the provider's current terms and attribution requirements before commercial use or a significant increase in request volume.
+
+The app displays an Open-Meteo weather attribution in the forecast screen.
+Images under `docs/screenshots/` are screenshots of the app UI. The interface
+uses Flutter's Material icons; no third-party photo library is included.
 
 ## License
 
