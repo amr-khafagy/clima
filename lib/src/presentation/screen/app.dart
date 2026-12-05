@@ -35,7 +35,7 @@ class _ClimaAppState extends State<ClimaApp> {
     child: BlocSelector<WeatherCubit, WeatherState, AppThemeMode>(
       selector: (state) => state.themeMode,
       builder: (context, themeMode) => MaterialApp(
-        title: 'Clima',
+        title: 'Clima - weather app',
         debugShowCheckedModeBanner: false,
         theme: _lightTheme,
         darkTheme: _darkTheme,
