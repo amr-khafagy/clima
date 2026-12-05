@@ -1,8 +1,8 @@
-# Clima Weather App
+# Clima
 
-A Flutter weather app for discovering a city's current conditions and 7-day forecast. Search for places around the world, save favorites locally, and return to your selected city later.
+Clima is a Flutter weather app for checking current conditions and forecasts by city. Search for places around the world, save favorite cities, and keep using the latest saved forecast when the network is unavailable.
 
-> **Portfolio project:** demonstrates a maintainable Flutter structure, REST API integration, asynchronous state handling, and local persistence.
+This project demonstrates a layered Flutter architecture, API integration with Dio, resilient asynchronous state handling, local persistence, and automated unit and widget tests.
 
 ## Screenshots
 
@@ -23,80 +23,98 @@ A Flutter weather app for discovering a city's current conditions and 7-day fore
 
 ## Features
 
-- Current temperature, feels-like temperature, humidity, and wind speed
-- Optional current-location weather with foreground-only location access
-- 7-day forecast with daily highs, lows, conditions, and precipitation probability
-- City search with debouncing and stale-response protection
-- Saved places and selected city persisted on the device
-- Pull to refresh, loading indicators, empty states, and retryable error messages
-- Material 3 interface
+- Current conditions: temperature, feels-like temperature, humidity, and wind speed
+- 24-hour hourly forecast and 7-day daily forecast, including precipitation chances
+- Search for cities with debouncing and protection against stale responses
+- Optional current-location weather with a clear permission explanation and recovery actions
+- Save favorite cities and restore the selected city after restarting the app
+- Cache the latest successful forecast per city and show it as potentially outdated when offline
+- Light and dark themes, plus Celsius and Fahrenheit settings, persisted on the device
+- Pull to refresh, loading indicators, empty states, and retryable error feedback
+- Responsive layouts, accessible labels, and Material 3 components
 
 ## Tech stack
 
-- Flutter and Dart
-- [Open-Meteo Forecast and Geocoding APIs](https://open-meteo.com/) (no API key required)
-- `dio` for REST requests
-- `geolocator` for one-time device location
-- `shared_preferences` for lightweight local persistence
+- **Flutter / Dart** for the cross-platform app
+- **flutter_bloc** for Cubit-based application state
+- **Dio** for HTTP requests, timeouts, and limited retry handling
+- **Open-Meteo Forecast and Geocoding APIs** for weather and city search (no API key required)
+- **Geolocator** for optional device location
+- **SharedPreferences** for saved cities, settings, and cached forecasts
+
+## Architecture
+
+The app uses a small layered structure. Dependencies point inward toward Domain; `lib/main.dart` is the composition root that creates and connects implementations.
+
+```text
+lib/
+  main.dart                         # App entry point and dependency wiring
+  src/
+    domain/
+      models/                       # City, weather snapshots, app failures
+      repositories/                 # Contracts for weather, location, preferences
+      usecases/                     # Search and favorite business rules
+    data/
+      datasources/                  # Open-Meteo, device location, preferences, cache
+      models/                       # API and persisted-data models and parsing
+      repositories/                 # Implementations and Data-to-Domain mapping
+      data_failure_mapper.dart      # Maps plugin/API errors into Domain failures
+    state/
+      weather_cubit.dart            # Async flows, loading, races, and UI state
+      weather_state.dart
+      app_error_handler.dart        # Safe user-facing errors and diagnostics
+    presentation/
+      screen/                       # App shell and weather screen
+      widgets/                      # Search, saved cities, and status panels
+      theme/                        # Shared design tokens and themes
+test/                               # Unit, data, Cubit, persistence, and widget tests
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for dependency direction and design decisions.
 
 ## Run locally
 
-1. Install the [Flutter SDK](https://docs.flutter.dev/get-started/install) and set up an emulator or device.
-2. Clone this repository and enter the project folder.
-3. Fetch dependencies and launch the app:
+1. Install the [Flutter SDK](https://docs.flutter.dev/get-started/install), Android Studio or the Android SDK, and create an emulator or connect an Android device.
+2. Clone this repository and open a terminal in the project directory.
+3. Fetch packages and run the app:
 
    ```sh
    flutter pub get
    flutter run
    ```
 
-Run the automated tests with:
+The app does not require an API key. Location is optional; city search remains available if location permission is denied or location services are disabled.
+
+## Tests and analysis
+
+Run the complete unit and widget test suite:
 
 ```sh
 flutter test
 ```
 
-## Project structure
+Run static analysis and format Dart source:
 
-```text
-lib/
-  main.dart
-  src/
-    data/
-      datasources/      # Open-Meteo remote, device location, saved cities
-      repositories/     # repository implementations
-    domain/
-      models/           # weather models
-      repositories/     # repository interfaces
-      usecases/         # weather, location and saved-city use cases
-    presentation/
-      screen/           # main app screen
-      widgets/          # city search sheet, saved cities
-    state/              # WeatherCubit, WeatherState, error handler
-test/                   # unit and widget tests
+```sh
+flutter analyze
+dart format lib test
 ```
 
-The app follows a layered structure. The data layer owns API requests, device location, local storage and JSON mapping. The domain layer holds the models, repository interfaces and use cases. The state layer uses a Cubit to coordinate UI state. Widgets in the presentation layer render the current state and send user actions to the Cubit.
+The `test/` directory covers Cubit state transitions and request races, use cases, repositories, API parsing and malformed responses, persistence, location permissions, error messages, and widget interactions.
 
-## Testing
+## Android release build
 
-Run the tests with `flutter test`. The `test/` folder covers:
+Build a local Android release APK with:
 
-- `weather_cubit_test.dart`: Cubit state transitions
-- `repositories_test.dart`: repository behavior
-- `use_cases_test.dart`: use cases
-- `weather_remote_data_source_test.dart`: API data source and mapping
-- `device_location_data_source_test.dart`: device location data source
-- `city_preferences_persistence_test.dart`: saved cities and selected city persistence
-- `weather_widget_test.dart`: widget test
+```sh
+flutter build apk --release
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. The checked-in Android Gradle configuration currently uses the debug signing key so a release build can be installed locally. Configure a private release keystore and signing properties before distributing the app; do not commit signing credentials.
 
 ## API and attribution
 
-Weather data is provided by [Open-Meteo](https://open-meteo.com/). Review the provider's current terms and attribution requirements before commercial use or a significant increase in request volume.
-
-## Possible next steps
-
-- Accessibility review and localization
+Weather and city data are provided by [Open-Meteo](https://open-meteo.com/). Review the provider's current terms and attribution requirements before commercial use or a significant increase in request volume.
 
 ## License
 

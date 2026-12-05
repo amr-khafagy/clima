@@ -566,9 +566,9 @@ double _contrastRatio(Color foreground, Color background) {
           : math.pow((value + .055) / 1.055, 2.4).toDouble();
     }
 
-    return .2126 * linear(color.red) +
-        .7152 * linear(color.green) +
-        .0722 * linear(color.blue);
+    return .2126 * linear((color.r * 255).round()) +
+        .7152 * linear((color.g * 255).round()) +
+        .0722 * linear((color.b * 255).round());
   }
 
   final first = luminance(foreground);

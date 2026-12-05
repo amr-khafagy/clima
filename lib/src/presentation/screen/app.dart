@@ -10,6 +10,9 @@ import '../widgets/city_search_sheet.dart';
 import '../widgets/saved_cities_widget.dart';
 import '../widgets/status_panel.dart';
 
+final _lightTheme = buildClimaTheme(Brightness.light);
+final _darkTheme = buildClimaTheme(Brightness.dark);
+
 class ClimaApp extends StatefulWidget {
   const ClimaApp({super.key, required this.cubit, this.onDispose});
   final WeatherCubit cubit;
@@ -29,13 +32,14 @@ class _ClimaAppState extends State<ClimaApp> {
   @override
   Widget build(BuildContext context) => BlocProvider<WeatherCubit>(
     create: (_) => widget.cubit,
-    child: BlocBuilder<WeatherCubit, WeatherState>(
-      builder: (context, state) => MaterialApp(
+    child: BlocSelector<WeatherCubit, WeatherState, AppThemeMode>(
+      selector: (state) => state.themeMode,
+      builder: (context, themeMode) => MaterialApp(
         title: 'Clima',
         debugShowCheckedModeBanner: false,
-        theme: buildClimaTheme(Brightness.light),
-        darkTheme: buildClimaTheme(Brightness.dark),
-        themeMode: state.themeMode == AppThemeMode.dark
+        theme: _lightTheme,
+        darkTheme: _darkTheme,
+        themeMode: themeMode == AppThemeMode.dark
             ? ThemeMode.dark
             : ThemeMode.light,
         home: const WeatherHome(),
@@ -61,6 +65,16 @@ class _WeatherHomeState extends State<WeatherHome> {
 
   @override
   Widget build(BuildContext context) => BlocBuilder<WeatherCubit, WeatherState>(
+    buildWhen: (previous, current) =>
+        previous.selectedCity != current.selectedCity ||
+        previous.weather != current.weather ||
+        previous.favorites != current.favorites ||
+        previous.loading != current.loading ||
+        previous.error != current.error ||
+        previous.locating != current.locating ||
+        previous.locationError != current.locationError ||
+        previous.locationRecoveryAction != current.locationRecoveryAction ||
+        previous.temperatureUnit != current.temperatureUnit,
     builder: (context, _) => Scaffold(
       body: SafeArea(
         child: _tab == 0

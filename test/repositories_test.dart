@@ -292,8 +292,7 @@ class _FakeWeatherDataSource extends WeatherRemoteDataSource {
 }
 
 class _FakePreferencesDataSource extends CityPreferencesDataSource {
-  _FakePreferencesDataSource(SharedPreferences preferences)
-    : super(preferences);
+  _FakePreferencesDataSource(super.preferences);
 
   CityPreferencesModel? selectedCity;
   List<CityPreferencesModel> favoriteCities = [];

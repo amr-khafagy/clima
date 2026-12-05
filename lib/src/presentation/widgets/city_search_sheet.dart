@@ -80,6 +80,10 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
 
   @override
   Widget build(BuildContext context) => BlocBuilder<WeatherCubit, WeatherState>(
+    buildWhen: (previous, current) =>
+        previous.searching != current.searching ||
+        previous.searchResults != current.searchResults ||
+        previous.searchError != current.searchError,
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
       final media = MediaQuery.of(context);
@@ -173,7 +177,7 @@ class _CitySearchSheetState extends State<CitySearchSheet> {
                     ? _searchFeedback(context)
                     : ListView.separated(
                         itemCount: c.searchResults.length,
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (_, _) =>
                             const Divider(height: 1, indent: 56),
                         itemBuilder: (context, index) {
                           final city = c.searchResults[index];

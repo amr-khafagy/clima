@@ -109,7 +109,7 @@ class SavedCitiesWidget extends StatelessWidget {
                 Expanded(
                   child: ListView.separated(
                     itemCount: c.favorites.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final city = c.favorites[index];
                       final isCurrent =
