@@ -1,11 +1,11 @@
 {
-    "name": "clima",
-    "short_name": "clima",
+    "name": "Clima",
+    "short_name": "Clima",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F4F7FC",
+    "theme_color": "#416EF0",
+    "description": "A Flutter weather app with current conditions, a 24-hour and 7-day forecast, city search and saved places.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
