@@ -350,7 +350,12 @@ class WeatherCubit extends Cubit<WeatherState> {
         clearLocationError: true,
       ),
     );
-    await _preferencesRepository.saveSelectedCity(city);
+    try {
+      await _preferencesRepository.saveSelectedCity(city);
+    } catch (error, stackTrace) {
+      // Keep the selected city usable for this session if persistence fails.
+      _logFailure('save selected city', error, stackTrace);
+    }
     if (isClosed) return;
     await refresh();
   }
@@ -361,7 +366,12 @@ class WeatherCubit extends Cubit<WeatherState> {
     if (isClosed) return;
     final updated = _toggleFavorite(state.favorites, city);
     emit(state.copyWith(favorites: updated));
-    await _preferencesRepository.saveFavoriteCities(updated);
+    try {
+      await _preferencesRepository.saveFavoriteCities(updated);
+    } catch (error, stackTrace) {
+      // Keep the optimistic update in memory; it will not survive a restart.
+      _logFailure('save favorite cities', error, stackTrace);
+    }
   }
 
   void _logFailure(String operation, Object error, StackTrace stackTrace) {

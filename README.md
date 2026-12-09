@@ -6,6 +6,8 @@ Clima is a Flutter weather app for checking current conditions and forecasts by 
 
 This project demonstrates a layered Flutter architecture, API integration with Dio, resilient asynchronous state handling, local persistence, and automated unit and widget tests.
 
+[Try the web demo](https://amr-khafagy.github.io/clima/)
+
 ## Download
 
 [Download the Android APK (v1.0.0)](https://github.com/amr-khafagy/clima/releases/latest/download/clima-v1.0.0.apk) - arm64 release build signed with the debug key, so allow installs from unknown sources. Not on Google Play.

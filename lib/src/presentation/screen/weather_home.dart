@@ -70,7 +70,7 @@ class _WeatherHomeState extends State<WeatherHome> {
     onRefresh: c.refresh,
     child: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
+        constraints: const BoxConstraints(maxWidth: 1200),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 10, 22, 28),
           children: [
