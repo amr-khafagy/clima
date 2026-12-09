@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../state/weather_cubit.dart';
 import '../theme/clima_design.dart';
+import '../widgets/weather_splash_screen.dart';
 import 'weather_home.dart';
 
 final _lightTheme = buildClimaTheme(Brightness.light);
@@ -39,7 +40,11 @@ class _ClimaAppState extends State<ClimaApp> {
         themeMode: themeMode == AppThemeMode.dark
             ? ThemeMode.dark
             : ThemeMode.light,
-        home: const WeatherHome(),
+        home: BlocBuilder<WeatherCubit, WeatherState>(
+          builder: (context, state) => state.initializing
+              ? const WeatherSplashScreen()
+              : const WeatherHome(),
+        ),
       ),
     ),
   );

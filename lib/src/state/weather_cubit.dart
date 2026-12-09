@@ -43,7 +43,7 @@ class WeatherCubit extends Cubit<WeatherState> {
 
   Future<void> initialize() async {
     if (isClosed) return;
-    emit(state.copyWith(loading: true, clearError: true));
+    emit(state.copyWith(loading: true, initializing: true, clearError: true));
     try {
       final themeMode = await _preferencesRepository.getThemeMode();
       if (isClosed) return;
@@ -83,6 +83,8 @@ class WeatherCubit extends Cubit<WeatherState> {
           ),
         );
       }
+    } finally {
+      if (!isClosed) emit(state.copyWith(initializing: false));
     }
   }
 
