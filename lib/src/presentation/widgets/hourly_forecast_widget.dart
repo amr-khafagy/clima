@@ -37,8 +37,9 @@ class _HourlyForecastWidgetState extends State<HourlyForecastWidget> {
       );
     }
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     return SizedBox(
-      height: 137,
+      height: 137 * textScale,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: hours.length,
@@ -54,7 +55,7 @@ class _HourlyForecastWidgetState extends State<HourlyForecastWidget> {
                 '${_hourLabel(hour.time)}, ${_formatTemperature(hour.temperature)}, '
                 '${hour.precipitationProbability}% chance of rain',
             child: Container(
-              width: 78,
+              width: 78 * textScale,
               padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
               decoration: BoxDecoration(
                 color: isCurrentHour
