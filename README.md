@@ -10,7 +10,7 @@ This project demonstrates a layered Flutter architecture, API integration with D
 
 ## Download
 
-[Download the Android APK (v1.0.0)](https://github.com/amr-khafagy/clima/releases/latest/download/clima-v1.0.0.apk) - arm64 release build signed with the debug key, so allow installs from unknown sources. Not on Google Play.
+[Download the Android APK (v1.0.1)](https://github.com/amr-khafagy/clima/releases/latest/download/app-release.apk) - arm64 release build signed with the debug key, so allow installs from unknown sources. Not on Google Play.
 
 ## Screenshots
 
